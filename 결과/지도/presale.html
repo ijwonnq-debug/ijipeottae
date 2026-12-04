@@ -53,7 +53,7 @@
 <main id="main"></main>
 
 <script src="presale.js?v=20261204k"></script>
-<script src="chart.js?v=20261204h"></script><script src="fmt.js?v=20261204i"></script>
+<script src="chart.js?v=20261204h"></script><script src="fmt.js?v=20261204i"></script><script src="deals.js?v=20261204a"></script>
 <script>
 const TIERS = [{ label: '무료' }, { label: '9,900원' }, { label: '19,900원' }];
 const P = window.PRESALE, M = P.meta;
@@ -93,18 +93,30 @@ function typeBlock(c, t) {
     ${lineChart(series, { avg: t.salePrice ?? undefined, avgLabel: '분양가(최고)', fmt: money })}`;
 }
 
+// 이상거래: 같은 주택형(전용면적) 최근 3개월 중간 가격보다 20%(deals.js ODD) 넘게 벗어난 분양권 거래. 입주권은 분담금이 빠진 값이라 제외, 표본 3건 미만이면 판단 안 함.
+function oddPre(c, r) {
+  if (r.kind === '입주권') return null;
+  const t = c.types.find(t => Math.abs(t.area - r.area) < 0.5 && t.recentMedian && t.recentN >= 3);
+  const d = t ? r.price / t.recentMedian - 1 : 0;
+  return Math.abs(d) > ODD ? Math.round(d * 100) : null;
+}
+const oddMark = o => o == null ? '' : ` <span class="odd" role="img" aria-label="이상거래: 같은 주택형 시세보다 ${Math.abs(o)}% ${o < 0 ? '낮음' : '높음'}" title="같은 주택형 시세보다 ${Math.abs(o)}% ${o < 0 ? '낮은' : '높은'} 거래">!</span>`;
+console.assert(oddPre({ types: [{ area: 84.9, recentMedian: 60000, recentN: 5 }] }, { kind: '분양권', area: 84.99, price: 45000 }) === -25
+  && oddPre({ types: [{ area: 84.9, recentMedian: 60000, recentN: 5 }] }, { kind: '입주권', area: 84.99, price: 45000 }) === null
+  && oddPre({ types: [{ area: 84.9, recentMedian: 60000, recentN: 2 }] }, { kind: '분양권', area: 84.99, price: 45000 }) === null, 'oddPre');
+
 function detail(c) {
   const mt = mainType(c);
   const line = mt.recentMedian == null ? `${esc(c.name)}은 최근 3개월 분양권 거래가 없습니다.`
     : `${esc(c.name)} 전용 ${Math.round(mt.area)}㎡는 최근 3개월 <b>${eok(mt.recentMedian)}</b>에 거래됐고, ${mt.premium == null ? (!mt.salePrice ? (M.hasSalePrice ? '청약홈 분양가와 연결되지 않아 웃돈은 계산하지 않았습니다' : '분양가가 연결되면 웃돈(프리미엄)을 함께 계산합니다') : `최근 거래가 ${mt.recentN}건뿐이라 웃돈은 계산하지 않았습니다`) : `분양가보다 <b>${eok(Math.abs(mt.premium))}(${Math.abs(pct(mt.premiumPct))}%) ${mt.premium >= 0 ? '높습니다' : '낮습니다'}</b>`}.`;
   const others = c.types.filter(t => t !== mt && t.count >= 3);
-  const rows = c.recent.map(r => `<tr><td>${esc(r.date.slice(2))}${r.kind === '입주권' ? ' <span class="up">입주권</span>' : ''}</td><td>${Math.round(r.area)}㎡ ${esc(r.floor)}층</td><td>${eok(r.price)}</td><td>${r.premium == null ? '<span class="muted">-</span>' : eok(r.premium)}</td></tr>`).join('');
+  const rows = c.recent.map(r => { const o = oddPre(c, r); return `<tr><td>${esc(r.date.slice(2))}${r.kind === '입주권' ? ' <span class="up">입주권</span>' : ''}</td><td>${Math.round(r.area)}㎡ ${esc(r.floor)}층</td><td>${eok(r.price)}${oddMark(o)}</td><td>${r.premium == null ? '<span class="muted">-</span>' : eok(r.premium)}</td></tr>`; }).join('');
   return `
     <div class="summary">${line}</div>
     ${section(1, `${esc(c.name)} · 대표 평형 거래가 추이`, `${esc(c.address)} · 최근 가장 많이 거래된 전용 ${Math.round(mt.area)}㎡의 월별 분양권 거래가 중위값입니다.${mt.salePrice ? ' 빨간 점선이 분양가(주택형 최고가), 선과의 간격이 프리미엄입니다.' : ''}`, typeBlock(c, mt))}
     ${others.length ? section(2, '다른 평형 추이', '거래 3건 이상인 평형만 보여줍니다.', others.map(t => typeBlock(c, t)).join('')) : ''}
     ${section(2, '최근 3개월 거래', `분양권 ${c.saleCount}건 · 입주권 ${c.rightCount}건 (전체 기간). 입주권은 조합원 추가분담금이 빠진 가격이라 프리미엄을 계산하지 않습니다.`,
-      c.recent.length ? `<div class="deals"><table><thead><tr><th>계약일</th><th>면적·층</th><th>거래가</th><th>프리미엄</th></tr></thead><tbody>${rows}</tbody></table></div>` : '<p class="muted">최근 3개월 거래가 없습니다.</p>')}
+      c.recent.length ? `<div class="deals"><table><thead><tr><th>계약일</th><th>면적·층</th><th>거래가</th><th>프리미엄</th></tr></thead><tbody>${rows}</tbody></table></div>${c.recent.some(r => oddPre(c, r) != null) ? `<p class="odd-note"><span class="odd" aria-hidden="true">!</span> 같은 주택형 최근 3개월 중간 가격보다 ${ODD * 100}% 넘게 싸거나 비싼 분양권 거래예요. 가족 간 거래·급매·특수한 층 등일 수 있어, 웃돈을 볼 때는 따로 떼어 보세요.</p>` : ''}` : '<p class="muted">최근 3개월 거래가 없습니다.</p>')}
     ${c.notice ? `<p class="foot">분양가 출처: 청약홈 「${esc(c.notice.name)}」 (모집공고 ${esc(c.notice.noticeDate)}, 관리번호 ${esc(c.notice.manageNo)})</p>` : ''}`;
 }
 
