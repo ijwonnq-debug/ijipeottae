@@ -6,39 +6,39 @@
 <title>분양권 프리미엄 추적</title>
 <style>
   *{box-sizing:border-box}
-  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,'Noto Sans KR',sans-serif;color:#1d2824;background:#f4f1eb}
-  header{padding:20px 24px;background:#183f35;color:#fff}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,'Noto Sans KR',sans-serif;color:#2b2420;background:#faf6ee}
+  header{padding:20px 24px;background:#1e2b4a;color:#fff}
   header h1{margin:0;font-size:24px}
-  header p{margin:4px 0 0;color:#cce3d9;font-size:13px}
-  header a{color:#cce3d9}
+  header p{margin:4px 0 0;color:#c8d3ea;font-size:13px}
+  header a{color:#c8d3ea}
   main{max-width:880px;margin:0 auto;padding:20px 16px 60px}
-  .bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px;font-size:13px;color:#60726b}
-  .bar button{border:1px solid #c9d6d0;background:#fff;border-radius:999px;padding:6px 14px;font-size:13px;cursor:pointer}
-  .bar button[aria-pressed=true]{background:#183f35;color:#fff;border-color:#183f35}
+  .bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px;font-size:13px;color:#6e665b}
+  .bar button{border:1px solid #ded7ca;background:#fff;border-radius:999px;padding:6px 14px;font-size:13px;cursor:pointer}
+  .bar button[aria-pressed=true]{background:#1e2b4a;color:#fff;border-color:#1e2b4a}
   section{background:#fff;border-radius:16px;padding:20px;margin-bottom:16px;position:relative}
   section h2{margin:0 0 4px;font-size:18px}
-  .desc{color:#60726b;font-size:13px;margin:0 0 14px;line-height:1.6}
+  .desc{color:#6e665b;font-size:13px;margin:0 0 14px;line-height:1.6}
   .notice{background:#fff7e6;border:1px solid #f1d49a;border-radius:12px;padding:14px;font-size:13px;line-height:1.7;margin-bottom:16px}
   .list{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
-  .item{border:1px solid #e5e8e6;border-radius:12px;padding:12px;cursor:pointer;background:#fff;text-align:left;font:inherit}
-  .item[aria-pressed=true]{border-color:#176f58;box-shadow:0 0 0 2px #176f58 inset}
+  .item{border:1px solid #ece6db;border-radius:12px;padding:12px;cursor:pointer;background:#fff;text-align:left;font:inherit}
+  .item[aria-pressed=true]{border-color:#2e5aac;box-shadow:0 0 0 2px #2e5aac inset}
   .item.up{cursor:default;background:#fbfaf7}
-  .item .g{font-size:11px;color:#60726b}.item .n{font-weight:700;margin:2px 0 6px}.item .p{font-size:13px}
+  .item .g{font-size:11px;color:#6e665b}.item .n{font-weight:700;margin:2px 0 6px}.item .p{font-size:13px}
   .tier{font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;margin-left:6px;vertical-align:middle}
-  .t0{background:#e3f1ea;color:#176f58}.t1{background:#e6eefc;color:#2a56a6}.t2{background:#fde7dc;color:#b4481c}
+  .t0{background:#fff1cc;color:#2e5aac}.t1{background:#e6eefc;color:#2a56a6}.t2{background:#fde7dc;color:#b4481c}
   .locked .body{filter:blur(6px);pointer-events:none;user-select:none;max-height:180px;overflow:hidden}
   .lock{display:none;position:absolute;inset:60px 20px 20px;align-items:center;justify-content:center;flex-direction:column;gap:6px;text-align:center;font-size:14px}
   .locked .lock{display:flex}
-  .up{color:#c2410c}.down{color:#2563eb}.muted{color:#8a9691}
-  svg text{font-size:11px;fill:#60726b}
-  .deals{overflow:auto;border:1px solid #e5e8e6;border-radius:10px;max-height:360px}
+  .up{color:#c2410c}.down{color:#2563eb}.muted{color:#958d80}
+  svg text{font-size:11px;fill:#6e665b}
+  .deals{overflow:auto;border:1px solid #ece6db;border-radius:10px;max-height:360px}
   .deals table{border-collapse:collapse;width:100%;font-size:13px}
-  .deals th,.deals td{padding:6px 8px;border-bottom:1px solid #eef1ef;text-align:right;white-space:nowrap}
+  .deals th,.deals td{padding:6px 8px;border-bottom:1px solid #f2ede4;text-align:right;white-space:nowrap}
   .deals th:first-child,.deals td:first-child{text-align:left}
-  .deals thead th{background:#eef4f1;position:sticky;top:0}
+  .deals thead th{background:#fff4d6;position:sticky;top:0}
   h3{font-size:15px;margin:16px 0 6px}
-  .foot{font-size:12px;color:#8a9691;line-height:1.6}
-  .summary{background:#183f35;color:#fff;border-radius:16px;padding:16px 18px;font-size:16px;line-height:1.6;margin:0 0 16px}
+  .foot{font-size:12px;color:#958d80;line-height:1.6}
+  .summary{background:#1e2b4a;color:#fff;border-radius:16px;padding:16px 18px;font-size:16px;line-height:1.6;margin:0 0 16px}
   .bar button{min-height:44px}
   @media(max-width:600px){header{padding:16px}header h1{font-size:20px}main{padding:12px 10px 40px}section{padding:16px 14px}.list{grid-template-columns:1fr 1fr}.deals th,.deals td{padding:6px 5px;font-size:12px}}
 </style>
@@ -48,11 +48,11 @@
   <h1>분양권 프리미엄 추적</h1>
   <p id="sub"></p>
 </header>
-<script src="brand.js?v=20261204b"></script>
+<script src="brand.js?v=20261204d"></script>
 <main id="main"></main>
 
 <script src="presale.js?v=20261204k"></script>
-<script src="chart.js?v=20261204g"></script><script src="fmt.js?v=20261204i"></script>
+<script src="chart.js?v=20261204h"></script><script src="fmt.js?v=20261204i"></script>
 <script>
 const TIERS = [{ label: '무료' }, { label: '9,900원' }, { label: '19,900원' }];
 const P = window.PRESALE, M = P.meta;

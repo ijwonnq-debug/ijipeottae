@@ -6,62 +6,62 @@
 <title>단지 상대가치 리포트</title>
 <style>
   *{box-sizing:border-box}
-  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,'Noto Sans KR',sans-serif;color:#1d2824;background:#f4f1eb}
-  header{padding:20px 24px;background:#183f35;color:#fff}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,'Noto Sans KR',sans-serif;color:#2b2420;background:#faf6ee}
+  header{padding:20px 24px;background:#1e2b4a;color:#fff}
   header h1{margin:0;font-size:24px}
-  header p{margin:4px 0 0;color:#cce3d9;font-size:13px}
+  header p{margin:4px 0 0;color:#c8d3ea;font-size:13px}
   main{max-width:880px;margin:0 auto;padding:20px 16px 60px}
-  .tiers{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:16px;font-size:13px;color:#60726b}
-  .tiers button{border:1px solid #c9d6d0;background:#fff;border-radius:999px;padding:6px 14px;font-size:13px;cursor:pointer}
-  .tiers button[aria-pressed=true]{background:#183f35;color:#fff;border-color:#183f35}
+  .tiers{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:16px;font-size:13px;color:#6e665b}
+  .tiers button{border:1px solid #ded7ca;background:#fff;border-radius:999px;padding:6px 14px;font-size:13px;cursor:pointer}
+  .tiers button[aria-pressed=true]{background:#1e2b4a;color:#fff;border-color:#1e2b4a}
   section{background:#fff;border-radius:16px;padding:20px;margin-bottom:16px;position:relative}
   section h2{margin:0 0 4px;font-size:18px}
   .tier{font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;margin-left:6px;vertical-align:middle}
-  .t0{background:#e3f1ea;color:#176f58}.t1{background:#e6eefc;color:#2a56a6}.t2{background:#fde7dc;color:#b4481c}
-  .desc{color:#60726b;font-size:13px;margin:0 0 14px;line-height:1.6}
+  .t0{background:#fff1cc;color:#2e5aac}.t1{background:#e6eefc;color:#2a56a6}.t2{background:#fde7dc;color:#b4481c}
+  .desc{color:#6e665b;font-size:13px;margin:0 0 14px;line-height:1.6}
   .locked .body{filter:blur(6px);pointer-events:none;user-select:none;max-height:180px;overflow:hidden}
   .lock{display:none;position:absolute;inset:60px 20px 20px;align-items:center;justify-content:center;flex-direction:column;gap:6px;text-align:center;font-size:14px}
   .locked .lock{display:flex}
   .lock b{font-size:16px}
   .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
-  .card{border:1px solid #e5e8e6;border-radius:12px;padding:14px}
-  .card .k{font-size:12px;color:#60726b}
+  .card{border:1px solid #ece6db;border-radius:12px;padding:14px}
+  .card .k{font-size:12px;color:#6e665b}
   .card .v{font-size:26px;font-weight:700;margin:4px 0}
   .up{color:#c2410c}.down{color:#2563eb}
-  .card .why{font-size:12px;color:#60726b;line-height:1.5}
-  svg text{font-size:11px;fill:#60726b}
-  .muted{color:#8a9691}
-  select{font-size:14px;padding:6px;border-radius:8px;border:1px solid #c9d6d0;max-width:100%}
-  .must{display:block;width:100%;margin-top:12px;padding:14px;border:0;border-radius:12px;background:#183f35;color:#fff;font-size:15px;font-weight:700;cursor:pointer;text-align:left}
+  .card .why{font-size:12px;color:#6e665b;line-height:1.5}
+  svg text{font-size:11px;fill:#6e665b}
+  .muted{color:#958d80}
+  select{font-size:14px;padding:6px;border-radius:8px;border:1px solid #ded7ca;max-width:100%}
+  .must{display:block;width:100%;margin-top:12px;padding:14px;border:0;border-radius:12px;background:#1e2b4a;color:#fff;font-size:15px;font-weight:700;cursor:pointer;text-align:left}
   .why-box{background:#fff7e6;border:1px solid #f1d49a;border-radius:12px;padding:14px;font-size:13px;line-height:1.7;margin:12px 0}
-  .q{margin:14px 0}.qt{font-weight:700;font-size:14px}.qw{font-size:12px;color:#60726b;margin:2px 0 6px;line-height:1.5}
+  .q{margin:14px 0}.qt{font-weight:700;font-size:14px}.qw{font-size:12px;color:#6e665b;margin:2px 0 6px;line-height:1.5}
   .chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
   .pairsel{display:grid;grid-template-columns:1fr 1fr;gap:10px}.pairsel label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:700}
   @media(max-width:600px){.pairsel{grid-template-columns:1fr}}
-  .chips button{border:1px solid #c9d6d0;background:#fff;border-radius:999px;padding:8px 14px;font-size:14px;cursor:pointer}
-  .chips button[aria-pressed=true]{background:#176f58;color:#fff;border-color:#176f58}
+  .chips button{border:1px solid #ded7ca;background:#fff;border-radius:999px;padding:8px 14px;font-size:14px;cursor:pointer}
+  .chips button[aria-pressed=true]{background:#2e5aac;color:#fff;border-color:#2e5aac}
   .price{font-size:20px;font-weight:700;min-width:80px;text-align:center}
-  .progress{font-size:13px;color:#176f58;font-weight:700}
+  .progress{font-size:13px;color:#2e5aac;font-weight:700}
   .res{list-style:none;padding:0;margin:8px 0;font-size:14px;line-height:1.6}.res li{padding:8px 10px;border-radius:8px;margin:4px 0}
-  .res .ok{background:#eef7f2}.res .warn{background:#fff7e6}.res .stop{background:#fdecea}
-  .foot{font-size:12px;color:#8a9691;line-height:1.6}
-  .deals{overflow:auto;border:1px solid #e5e8e6;border-radius:10px}
+  .res .ok{background:#eef3fb}.res .warn{background:#fff7e6}.res .stop{background:#fdecea}
+  .foot{font-size:12px;color:#958d80;line-height:1.6}
+  .deals{overflow:auto;border:1px solid #ece6db;border-radius:10px}
   .deals table{border-collapse:collapse;width:100%;font-size:13px}
-  .deals th,.deals td{padding:8px 10px;border-bottom:1px solid #eef1ef;text-align:left;vertical-align:top}
+  .deals th,.deals td{padding:8px 10px;border-bottom:1px solid #f2ede4;text-align:left;vertical-align:top}
   .deals td:last-child{text-align:right}
-  .deals thead th{background:#eef4f1}
-  .summary{background:#183f35;color:#fff;border-radius:16px;padding:16px 18px;font-size:16px;line-height:1.6;margin:0 0 16px}
-  p.summary{background:#eef7f2;color:#1d2824;font-size:15px}
+  .deals thead th{background:#fff4d6}
+  .summary{background:#1e2b4a;color:#fff;border-radius:16px;padding:16px 18px;font-size:16px;line-height:1.6;margin:0 0 16px}
+  p.summary{background:#eef3fb;color:#2b2420;font-size:15px}
   .lrow{display:grid;grid-template-columns:minmax(0,200px) 1fr 110px;gap:8px;align-items:center;margin:6px 0;font-size:13px}
-  .lbar{background:#eef1ef;border-radius:6px;height:14px;position:relative}.lbar span{position:absolute;inset:0 auto 0 0;border-radius:6px}
+  .lbar{background:#f2ede4;border-radius:6px;height:14px;position:relative}.lbar span{position:absolute;inset:0 auto 0 0;border-radius:6px}
   .lval{text-align:right;white-space:nowrap}
   .tiers button,.chips button{min-height:44px}
   @media(max-width:600px){
     header{padding:16px}header h1{font-size:20px}main{padding:12px 10px 40px}section{padding:16px 14px}
     .lrow{grid-template-columns:1fr auto}.lbar{grid-column:1/-1;order:3}
-    .stack thead{display:none}.stack tr{display:block;padding:8px 0;border-bottom:1px solid #eef1ef}
+    .stack thead{display:none}.stack tr{display:block;padding:8px 0;border-bottom:1px solid #f2ede4}
     .stack th,.stack td{display:block;border:0;padding:2px 12px;text-align:left!important}
-    .stack td[data-l]::before{content:attr(data-l) " · ";color:#8a9691;font-size:12px}
+    .stack td[data-l]::before{content:attr(data-l) " · ";color:#958d80;font-size:12px}
     .cards{grid-template-columns:1fr}.chips button{padding:10px 12px}
   }
 </style>
@@ -71,10 +71,10 @@
   <h1 id="title">단지 상대가치 리포트</h1>
   <p id="sub"></p>
 </header>
-<script src="brand.js?v=20261204b"></script>
+<script src="brand.js?v=20261204d"></script>
 <main id="main"></main>
 
-<script src="valuation.js?v=20261204c"></script><script src="rules.js?v=20261204e"></script><script src="chart.js?v=20261204g"></script><script src="fmt.js?v=20261204i"></script><script src="presale.js?v=20261204k"></script><script src="combo.js?v=20261204a"></script><!-- 자료를 새로 만들면 v 값을 바꿔 브라우저 캐시를 피한다 -->
+<script src="valuation.js?v=20261204c"></script><script src="rules.js?v=20261204e"></script><script src="chart.js?v=20261204h"></script><script src="fmt.js?v=20261204i"></script><script src="presale.js?v=20261204k"></script><script src="combo.js?v=20261204b"></script><!-- 자료를 새로 만들면 v 값을 바꿔 브라우저 캐시를 피한다 -->
 <script>
 // 상품 구조: 등급별로 보이는 섹션과 비율 추이 기간(년). 최종본에서 19,900 등급만 10년으로 늘린다.
 const TIERS = [
@@ -115,7 +115,7 @@ function ladderSection() {
     const me = r[1] === C.address && r[0] === C.name;
     return `<div class="lrow" style="${me ? 'font-weight:700' : ''}">
       <span class="lname">${L.indexOf(r) + 1}. ${esc(r[0])} <span class="muted">(${esc(r[3])})</span></span>
-      <span class="lbar"><span style="width:${r[2] / max * 100}%;background:${me ? '#c2410c' : '#8fb9a8'}"></span></span>
+      <span class="lbar"><span style="width:${r[2] / max * 100}%;background:${me ? '#c2410c' : '#a9b8da'}"></span></span>
       <span class="lval">${won(r[2])}</span></div>`;
   }).join('');
   const ghost = peer && tier >= 1 ? `<p class="desc" style="margin-top:12px">비교 기준 · <b>같은 생활권·같은 연식대(준공 ±${M.peerYears}년) ${peer.count}개 단지 중위 평당가: ${won(peer.pp)}</b> → 이 단지는 그보다 ${signed((C.pp / peer.pp - 1) * 100)} 위치</p>` : '';

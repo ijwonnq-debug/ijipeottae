@@ -82,15 +82,15 @@ function combo(host, opt) {
 // 모양: 기존 select와 같은 테두리·둥근 모서리, 손가락으로 누르기 쉬운 높이(44px)
 document.head.insertAdjacentHTML('beforeend', `<style>
   .combo{position:relative}
-  .combo input{width:100%;min-height:44px;font-size:16px;padding:8px 32px 8px 10px;border-radius:8px;border:1px solid #c9d6d0;background:#fff;font-family:inherit}
-  .combo input:focus{outline:2px solid #176f58;outline-offset:1px}
-  .combo-caret{position:absolute;right:10px;top:12px;color:#60726b;pointer-events:none}
-  .combo-list{position:absolute;z-index:20;left:0;right:0;top:calc(100% + 4px);max-height:320px;overflow:auto;margin:0;padding:4px 0;list-style:none;background:#fff;border:1px solid #c9d6d0;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.12)}
+  .combo input{width:100%;min-height:44px;font-size:16px;padding:8px 32px 8px 10px;border-radius:8px;border:1px solid #ded7ca;background:#fff;font-family:inherit}
+  .combo input:focus{outline:2px solid #2e5aac;outline-offset:1px}
+  .combo-caret{position:absolute;right:10px;top:12px;color:#6e665b;pointer-events:none}
+  .combo-list{position:absolute;z-index:20;left:0;right:0;top:calc(100% + 4px);max-height:320px;overflow:auto;margin:0;padding:4px 0;list-style:none;background:#fff;border:1px solid #ded7ca;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.12)}
   .combo-list li[role=option]{display:flex;flex-direction:column;gap:1px;padding:9px 12px;cursor:pointer;min-height:44px;justify-content:center}
-  .combo-list li[aria-selected=true]{background:#eef4f1}
-  .combo-list li.cur .combo-name{color:#176f58;font-weight:700}
-  .combo-name{font-size:14px;font-weight:600}.combo-sub{font-size:12px;color:#60726b;font-weight:400}
+  .combo-list li[aria-selected=true]{background:#fff4d6}
+  .combo-list li.cur .combo-name{color:#2e5aac;font-weight:700}
+  .combo-name{font-size:14px;font-weight:600}.combo-sub{font-size:12px;color:#6e665b;font-weight:400}
   .combo-tag{font-size:11px;font-weight:700;padding:1px 6px;border-radius:999px;background:#fde7dc;color:#b4481c;margin-left:4px}
-  .combo-group{font-size:11px;font-weight:700;color:#176f58;padding:8px 12px 2px;background:#fbfaf7}
-  .combo-empty{padding:14px 12px;color:#8a9691;font-size:14px}
+  .combo-group{font-size:11px;font-weight:700;color:#2e5aac;padding:8px 12px 2px;background:#fbfaf7}
+  .combo-empty{padding:14px 12px;color:#958d80;font-size:14px}
 </style>`);

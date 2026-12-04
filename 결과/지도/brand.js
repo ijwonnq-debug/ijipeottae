@@ -10,15 +10,16 @@ const BRAND = {
 (() => {
   const header = document.querySelector('header');
   header.insertAdjacentHTML('afterbegin',
-    `<div class="brand"><b>${BRAND.name}</b><span>${BRAND.sub}</span></div>`);
+    `<div class="brand"><span class="logo"><img src="logo.png?v=1" alt="${BRAND.name}"></span><span>${BRAND.sub}</span></div>`);
   document.title = `${document.title} · ${BRAND.name}`;
   // 본문이 다 읽힌 뒤 맨 아래에 붙인다(지금 붙이면 header 바로 뒤에 들어감)
   addEventListener('DOMContentLoaded', () =>
     document.body.insertAdjacentHTML('beforeend', `<footer class="disclaimer">${BRAND.notice}</footer>`));
   document.head.insertAdjacentHTML('beforeend', `<style>
     header .brand{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;margin-bottom:6px}
-    header .brand b{font-size:15px;letter-spacing:-.2px}
-    header .brand span{font-size:12px;color:#cce3d9}
-    .disclaimer{padding:14px 16px 24px;font-size:11px;line-height:1.6;color:#8a9691;background:#fbfaf7;border-top:1px solid #e3e8e5;word-break:keep-all}
+    header .brand .logo{display:inline-flex;background:#fff;border-radius:10px;padding:3px 8px}  /* 로고 글자가 검정이라 어두운 머리띠 위에 흰 바탕 */
+    header .brand img{height:30px;width:auto;display:block}
+    header .brand span{font-size:12px;color:#c8d3ea}
+    .disclaimer{padding:14px 16px 24px;font-size:11px;line-height:1.6;color:#958d80;background:#fbfaf7;border-top:1px solid #ece6db;word-break:keep-all}
   </style>`);
 })();
