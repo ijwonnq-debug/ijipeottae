@@ -22,6 +22,7 @@
   .list{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
   .item{border:1px solid #e5e8e6;border-radius:12px;padding:12px;cursor:pointer;background:#fff;text-align:left;font:inherit}
   .item[aria-pressed=true]{border-color:#176f58;box-shadow:0 0 0 2px #176f58 inset}
+  .item.up{cursor:default;background:#fbfaf7}
   .item .g{font-size:11px;color:#60726b}.item .n{font-weight:700;margin:2px 0 6px}.item .p{font-size:13px}
   .tier{font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;margin-left:6px;vertical-align:middle}
   .t0{background:#e3f1ea;color:#176f58}.t1{background:#e6eefc;color:#2a56a6}.t2{background:#fde7dc;color:#b4481c}
@@ -49,7 +50,7 @@
 </header>
 <main id="main"></main>
 
-<script src="presale.js?v=20261204j"></script>
+<script src="presale.js?v=20261204k"></script>
 <script src="chart.js?v=20261204g"></script><script src="fmt.js?v=20261204i"></script>
 <script>
 const TIERS = [{ label: '무료' }, { label: '9,900원' }, { label: '19,900원' }];
@@ -62,7 +63,8 @@ const prem = t => !t.salePrice ? `<span class="muted">${M.hasSalePrice ? '분양
   : !t.recentN ? '<span class="muted">최근 거래 없음</span>'
   : t.premiumPct == null ? `<span class="muted">표본 부족(${t.recentN}건)</span>` : signed(t.premiumPct);
 const norm = s => String(s || '').replace(/\(.*?\)|아파트|[\s·\-_.,]/g, '');
-const GROUPS = Object.keys(M.groups).filter(g => P.complexes.some(c => c.group === g));
+const UP = P.upcoming || [];  // 거래 전 분양 단지(공고·분양가만)
+const GROUPS = Object.keys(M.groups).filter(g => P.complexes.some(c => c.group === g) || UP.some(u => u.group === g));
 let tier = Number(q.get('tier') ?? 2);
 let group = pickGroup(q.get('group'), GROUPS, '전체');
 let sel = P.complexes.find(c => [c.name, ...c.aliases].some(n => norm(n) === norm(q.get('name')))) || null;
@@ -103,19 +105,28 @@ function detail(c) {
     ${c.notice ? `<p class="foot">분양가 출처: 청약홈 「${esc(c.notice.name)}」 (모집공고 ${esc(c.notice.noticeDate)}, 관리번호 ${esc(c.notice.manageNo)})</p>` : ''}`;
 }
 
+function upCard(u) {
+  const d = u.noticeDate.slice(2).replace(/-/g, '.');
+  return `<div class="item up"><div class="g">${esc(u.group)} · 공고 ${esc(d)} · ${Number(u.households || 0).toLocaleString()}세대</div><div class="n">${esc(u.name)}</div>
+    <div class="p">${u.types.slice(0, 3).map(([a, v]) => `전용 ${a}㎡ <b>${eok(v)}</b>`).join('<br>')}${u.types.length > 3 ? `<br><span class="muted">외 ${u.types.length - 3}개 평형</span>` : ''}</div></div>`;
+}
+
 function render() {
   const list = P.complexes.filter(c => group === '전체' || c.group === group)
     .sort((a, b) => (b.types.reduce((s, t) => s + t.recentN, 0)) - (a.types.reduce((s, t) => s + t.recentN, 0)));
+  const ups = UP.filter(u => group === '전체' || u.group === group);
   document.getElementById('main').innerHTML = `
     <div class="bar">미리보기 등급: ${TIERS.map((t, i) => `<button aria-pressed="${i === tier}" onclick="tier=${i};render()">${t.label}</button>`).join('')}</div>
-    <div class="summary">${group === '전체' ? '오산·화성·수원' : esc(group)}에서 최근 1년 분양권 거래가 활발한 단지는 <b>${list.length}곳</b>이고, ${M.hasSalePrice ? '단지를 누르면 분양가 대비 웃돈을 볼 수 있습니다' : '분양가가 연결되면 웃돈(프리미엄)도 함께 보여드립니다'}.</div>
+    <div class="summary">${group === '전체' ? '오산·화성·수원' : esc(group)}에서 최근 1년 분양권 거래가 활발한 단지는 ${list.length ? `<b>${list.length}곳</b>` : '없고'}${ups.length ? `, 분양 공고는 났지만 아직 거래 전인 단지는 <b>${ups.length}곳</b>입니다` : (list.length ? '입니다' : ' 거래 전 공고도 없습니다')}. ${!list.length ? (ups.length ? '거래가 생기기 전까지는 분양가만 보여드립니다.' : '') : M.hasSalePrice ? '단지를 누르면 분양가 대비 웃돈을 볼 수 있습니다.' : '분양가가 연결되면 웃돈(프리미엄)도 함께 보여드립니다.'}</div>
     ${M.hasSalePrice ? '' : `<div class="notice"><b>분양가 연결 대기 중</b><br>프리미엄 = 분양권 거래가 − 분양가입니다. 분양가는 청약홈(한국부동산원) 공공 API에서 받는데, 아직 사용 승인이 나지 않아 지금은 <b>분양권 거래가 추이만</b> 보입니다. 승인되면 같은 화면에 분양가 선과 프리미엄이 자동으로 들어갑니다.</div>`}
     <div class="bar">생활권: ${['전체', ...GROUPS].map(g => `<button aria-pressed="${g === group}" onclick="group=${JSON.stringify(g).replace(/"/g, '&quot;')};render()">${esc(g)}</button>`).join('')}</div>
     ${section(0, '거래 중인 분양권 단지', `최근 12개월에 분양권 거래가 ${M.minRecent}건 이상인 단지입니다. 단지를 누르면 아래에 자세한 추이가 나옵니다.`,
-      `<div class="list">${list.map(c => { const t = mainType(c); return `<button class="item" aria-pressed="${c === sel}" onclick="sel=P.complexes[${P.complexes.indexOf(c)}];render();document.getElementById('detail').scrollIntoView({behavior:'smooth'})">
+      !list.length ? '<p class="muted">이 생활권에는 지금 거래 중인 분양권 단지가 없습니다.</p>' : `<div class="list">${list.map(c => { const t = mainType(c); return `<button class="item" aria-pressed="${c === sel}" onclick="sel=P.complexes[${P.complexes.indexOf(c)}];render();document.getElementById('detail').scrollIntoView({behavior:'smooth'})">
         <div class="g">${esc(c.group)}</div><div class="n">${esc(c.name)}</div>
         <div class="p">${t.recentMedian ? `전용 ${Math.round(t.area)}㎡ 최근 <b>${eok(t.recentMedian)}</b><br>프리미엄 ${prem(t)}` : '<span class="muted">최근 3개월 거래 없음</span>'}</div></button>`; }).join('')}</div>`)}
     <div id="detail">${sel ? detail(sel) : '<p class="muted">위에서 단지를 고르세요.</p>'}</div>
+    ${ups.length ? section(0, '분양 공고만 있는 단지 (거래 전)', `최근 ${M.upcomingMonths / 12}년 안에 청약 공고가 났지만 아직 분양권 실거래가 없는 단지입니다. 전매가 가능해져 거래가 생기면 위 목록으로 옮겨 웃돈을 계산합니다. 금액은 평형마다 세대수가 가장 많은 주택형의 분양가(최고)입니다.`,
+      `<div class="list">${ups.map(upCard).join('')}</div>`) : ''}
     <p class="foot">국토교통부 아파트 분양권전매 실거래가 · 해제 거래 제외 · 분양가는 청약홈 주택형별 공급금액 최고가 기준이라 실제 웃돈보다 작게(보수적으로) 나옵니다 ·
       프리미엄은 과거 거래 기록이며 앞으로의 가격을 뜻하지 않습니다 · 투자 권유가 아닌 공개 실거래 기반 판단 자료입니다.</p>`;
 }

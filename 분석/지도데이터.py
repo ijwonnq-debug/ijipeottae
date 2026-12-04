@@ -41,6 +41,30 @@ def recent_rows(deals: list[dict], since: str, with_kind: bool = False) -> list[
     return sorted(rows, key=lambda r: r["date"], reverse=True)
 
 
+def area_stats(deals: list[dict]) -> list[list]:
+    """평형별 [전용㎡(소수 버림, 예: 84.98 → 84), 거래 건수, 평균가(만원)], 큰 평형부터. 조회 기간(최근 1년) 거래 기준."""
+    by: dict[int, list[int]] = {}
+    for d in deals:
+        by.setdefault(int(float(d["excluUseAr"])), []).append(int(d["dealAmount"].replace(",", "")))
+    return [[a, len(v), round(sum(v) / len(v))] for a, v in sorted(by.items(), reverse=True)]
+
+
+def fill_households(complexes: list[dict], info: dict) -> int:
+    """세대수조회.py가 받은 기본정보(kaptAddr = '경기도 오산시 원동 830 단지명')에서 '법정동 지번'이 같은 단지의 세대수를 넣는다."""
+    by_addr: dict[str, int] = {}
+    for v in info.values():
+        toks = v["addr"].split()
+        for a, b in zip(toks, toks[1:]):
+            if v["households"] and b[:1].isdigit():
+                by_addr[f"{a} {b}"] = max(by_addr.get(f"{a} {b}", 0), v["households"])  # 같은 지번 단지가 둘이면 큰 쪽
+    n = 0
+    for c in complexes:
+        hit = by_addr.get(" ".join(c["address"].split()[-2:]))
+        if hit:
+            c["households"], n = hit, n + 1
+    return n
+
+
 def build(out_dir: Path, prefix: str, group: str, presale_keywords: list[str]) -> tuple[list[dict], dict]:
     rows = list(csv.DictReader((out_dir / "단지별_요약.csv").open(encoding="utf-8-sig")))
     manifest = json.loads((out_dir / "source_manifest.json").read_text(encoding="utf-8"))
@@ -65,7 +89,9 @@ def build(out_dir: Path, prefix: str, group: str, presale_keywords: list[str]) -
         "jeonseRatio": r.get("전세가율(%)", ""), "jeonseArea": r.get("전세가율 기준면적㎡", ""),
         "jeonseNew": r.get("전세 건수(신규)", ""),
         "recent": recent_rows(by_key.get((r["단지명"], r["법정동"], r["지번"]), []), since),
+        "areas": area_stats(by_key.get((r["단지명"], r["법정동"], r["지번"]), [])),
     } for r in rows]
+    assert all(sum(a[1] for a in c["areas"]) == c["tradeCount"] for c in complexes), "평형별 건수 합이 거래 건수와 다릅니다"
     assert sum(1 for c in complexes for _ in c["recent"]) == sum(1 for d in trades if deal_date(d) >= since)
 
     presale = clean(load_items(out_dir, "rtms_presale_trade"))[0] if presale_keywords else []
@@ -93,8 +119,12 @@ def build(out_dir: Path, prefix: str, group: str, presale_keywords: list[str]) -
             "perPyeong": round(statistics.median(eok(d) * 1e4 / (float(d["excluUseAr"]) / 3.3058) for d in sale)) if sale else "",
             "jeonseRatio": "", "jeonseArea": "", "jeonseNew": "",
             "recent": recent_rows(kw_deals, since, with_kind=True),
+            "areas": area_stats([d for d in sale if deal_date(d) >= months_before(last, 12)]),  # 입주권 제외, 최근 1년
         })
 
+    t = [{"address": "경기도 오산시 원동 830"}, {"address": "경기도 오산시 원동 83"}]
+    assert fill_households(t, {"A": {"addr": "경기도 오산시 원동 830 푸르지오", "households": 1000}}) == 1 and t[0]["households"] == 1000 and "households" not in t[1]
+    assert area_stats([{"excluUseAr": "84.98", "dealAmount": "50,000"}, {"excluUseAr": "84.6", "dealAmount": "60,000"}, {"excluUseAr": "59.9", "dealAmount": "40,000"}]) == [[84, 2, 55000], [59, 1, 40000]]
     assert complexes and all(c["address"].strip() and c["group"] == group for c in complexes)
     return complexes, {"period": f"{manifest['period'][0]}~{manifest['period'][-1]}", "recentFrom": since, "recentTo": last,
                        "generatedAt": manifest["generated_at"][:10]}
@@ -109,6 +139,9 @@ def main() -> None:
         cs, groups[r["group"]] = build(root / r["summary"], r["prefix"], r["group"], r.get("presale", []))
         complexes += cs
         print(f"{r['group']}: {len(cs)}개 단지 · 최근 {groups[r['group']]['recentFrom']}~{groups[r['group']]['recentTo']}")
+    info_path = root / "결과/세대수/단지기본정보.json"
+    if info_path.exists():
+        print("세대수 채움:", fill_households(complexes, json.loads(info_path.read_text(encoding="utf-8"))), "/", len(complexes))
     target = root / cfg["output"]
     target.mkdir(parents=True, exist_ok=True)
     (target / "complexes.js").write_text(

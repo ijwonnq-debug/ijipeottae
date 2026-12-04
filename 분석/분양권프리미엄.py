@@ -66,11 +66,34 @@ def cluster_name(umd: str, name: str, deals: list[dict]) -> str:
     return min(related, key=len) if related else n
 
 
+UPCOMING_MONTHS = 24  # 최근 이 기간 안의 공고 중 아직 분양권 거래가 없는 단지를 '거래 전 분양 단지'로 싣는다
+SKIP_NOTICE = re.compile(r"사전청약|임대|취소|잔여|공가|자격상실|무순위|추가 입주자")  # 원공고가 아닌 재공급·임대는 뺀다
+
+
+def notice_group(address: str, dongs: dict[str, str], groups: list[str]) -> str | None:
+    """공고 주소 → 생활권. '수원시 영통구'처럼 구가 있으면 그대로, 아니면 동·읍·면 이름(실거래에 나온 것), 그래도 없으면 '동탄' 같은 구 이름 앞부분."""
+    toks = address.replace("경기도", "").split()
+    city = next((t for t in toks if t.endswith("시")), None)
+    if not city:
+        return None
+    nxt = toks[toks.index(city) + 1] if toks.index(city) + 1 < len(toks) else ""
+    nxt = nxt.rstrip(",")
+    if f"{city} {nxt}" in groups:
+        return f"{city} {nxt}"
+    if city in groups:
+        return city
+    if (city, nxt) in dongs:
+        return dongs[(city, nxt)]
+    hit = [g for g in groups if g.startswith(city) and g.split()[-1].rstrip("구") in address]
+    return hit[0] if len(hit) == 1 else None
+
+
 def sale_type(area: float, notice: dict | None) -> dict | None:
     if not notice:
         return None
     near = [t for t in notice["types"] if abs(t["area"] - area) < AREA_TOL]
-    return min(near, key=lambda t: abs(t["area"] - area)) if near else None
+    # 면적이 같으면 세대수 많은 일반 주택형을 고른다(P형=펜트하우스·테라스 같은 소수 특수 세대 제외 효과)
+    return min(near, key=lambda t: (abs(t["area"] - area), -int(t.get("households") or 0))) if near else None
 
 
 def main() -> None:
@@ -83,8 +106,13 @@ def main() -> None:
     overrides = json.loads(override_file.read_text(encoding="utf-8")) if override_file.exists() else {}
     by_no = {x["manageNo"]: x for x in notices}
 
-    complexes, groups, unmatched = [], {}, []
+    complexes, groups, unmatched, used_notices = [], {}, [], set()
+    dongs: dict[tuple, str] = {}  # (시, 동·읍·면) → 생활권. 공고 주소에 구가 없을 때 쓴다
     for r in cfg["regions"]:
+        city0 = r["prefix"].split()[1]
+        for kind in ("rtms_apt_trade", "rtms_presale_trade"):
+            for d in load_items(root / r["history"], kind):
+                dongs.setdefault((city0, d["umdNm"].split()[0]), r["group"])
         deals = clean(load_items(root / r["history"], "rtms_presale_trade"))[0]
         if not deals:
             continue
@@ -101,10 +129,12 @@ def main() -> None:
             name = names.most_common(1)[0][0]
             jibun = Counter(d["jibun"] for d in g).most_common(1)[0][0]
             sale = [d for d in g if d.get("ownershipGbn") != "입"]
-            if sum(1 for d in sale if ym(d) >= recent_from) < MIN_RECENT:
-                continue
             ov = overrides.get(f"{r['group']}|{name}")
             notice = by_no.get(ov) if ov else next((m for n in names if (m := match_notice(n, umd, city, notices))), None)
+            if notice:
+                used_notices.add(notice["manageNo"])
+            if sum(1 for d in sale if ym(d) >= recent_from) < MIN_RECENT:
+                continue
             if notices and not notice:
                 unmatched.append(f"{r['group']}|{name}")
             types = []
@@ -144,16 +174,45 @@ def main() -> None:
     assert match_notice("롯데캐슬 위너스포레", "서동", "오산시", _n) is None  # 동이 다르면 매칭하지 않음
     assert norm("오산 세교 우미 린 레이크시티(A-1블록)") == "오산세교우미린레이크시티" and months_back("2026-12", 12) == "2026-01"
     assert sale_type(84.97, {"types": [{"area": 84.98, "type": "084.9800A", "topAmount": 1}, {"area": 59.9, "type": "059", "topAmount": 1}]})["type"] == "084.9800A"
+    assert sale_type(84.85, {"types": [{"area": 84.8536, "type": "P", "households": 12, "topAmount": 2}, {"area": 84.8536, "type": "A", "households": 93, "topAmount": 1}]})["type"] == "A"
     assert all(t["premium"] is None or (t["salePrice"] and t["recentN"] >= MIN_TYPE_N) for c in complexes for t in c["types"])
     _m = [{"name": "야목역 서희 그랜드힐(조합원 취소분)", "address": "화성시 비봉면 구포리", "noticeDate": "20260702", "households": 83},
           {"name": "야목역 서희 그랜드힐", "address": "화성시 비봉면 구포리", "noticeDate": "20260406", "households": 241},
           {"name": "야목역 서희 그랜드힐(사전청약)", "address": "화성시 비봉면 구포리", "noticeDate": "20250101", "households": 900}]
     assert match_notice("야목역 서희 그랜드힐", "비봉면 구포리", "화성시", _m)["noticeDate"] == "20260406"
 
-    meta = {"groups": groups, "hasSalePrice": bool(notices), "matched": sum(1 for c in complexes if c["notice"]),
+    # 거래 전 분양 단지: 최근 공고 중 분양권 거래와 짝지어지지 않은 원공고
+    gnames = [r["group"] for r in cfg["regions"]]
+    since = months_back(max(g["to"] for g in groups.values()), UPCOMING_MONTHS) if groups else "0000-00"
+    upcoming, no_group = [], []
+    for x in notices:
+        if x["noticeDate"][:7] < since or x["manageNo"] in used_notices or SKIP_NOTICE.search(x["name"]):
+            continue
+        g = notice_group(x["address"], dongs, gnames)
+        if not g:
+            no_group.append(x["name"])
+            continue
+        best: dict[int, dict] = {}  # 평형(정수 ㎡)마다 세대수가 가장 많은 주택형 = 대표 분양가
+        for t in x["types"]:
+            a = round(t["area"])
+            if a not in best or int(t.get("households") or 0) > int(best[a].get("households") or 0):
+                best[a] = t
+        upcoming.append({"group": g, "name": x["name"], "address": x["address"], "noticeDate": x["noticeDate"],
+                         "households": x["households"], "manageNo": x["manageNo"], "types": [[a, t["topAmount"]] for a, t in sorted(best.items())]})
+    upcoming.sort(key=lambda u: u["noticeDate"], reverse=True)
+    _d = {("화성시", "산척동"): "화성시 동탄구"}
+    _g = ["오산시", "화성시 동탄구", "화성시 만세구", "수원시 영통구"]
+    assert notice_group("경기도 수원시 영통구 원천동 633", _d, _g) == "수원시 영통구"
+    assert notice_group("경기도 화성시 산척동 749번지", _d, _g) == "화성시 동탄구"
+    assert notice_group("경기도 화성시 동탄2신도시 택지개발지구 A62블록", _d, _g) == "화성시 동탄구"
+    assert notice_group("경기도 오산시 양산동 223번지 일원", _d, _g) == "오산시" and notice_group("경기도 평택시 고덕동", _d, _g) is None
+    assert SKIP_NOTICE.search("야목역 서희(조합원 취소분)") and not SKIP_NOTICE.search("오산헤리티지자이 1단지")
+
+    meta = {"groups": groups, "upcomingMonths": UPCOMING_MONTHS, "upcomingNoGroup": no_group, "hasSalePrice": bool(notices), "matched": sum(1 for c in complexes if c["notice"]),
             "unmatched": unmatched, "minRecent": MIN_RECENT}
     out = root / cfg["output"] / "presale.js"
-    out.write_text("window.PRESALE = " + json.dumps({"meta": meta, "complexes": complexes}, ensure_ascii=False) + ";\n", encoding="utf-8")
+    out.write_text("window.PRESALE = " + json.dumps({"meta": meta, "complexes": complexes, "upcoming": upcoming}, ensure_ascii=False) + ";\n", encoding="utf-8")
+    print(f"거래 전 분양 단지 {len(upcoming)}개 (생활권 못 찾음 {len(no_group)}개: {no_group})")
     print(f"단지 {len(complexes)}개 · 분양가 {'있음' if notices else '없음(청약홈 API 승인 대기)'} · 매칭 {meta['matched']}개 · 미매칭 {len(unmatched)}개 → {out}")
 
 
