@@ -22,8 +22,8 @@
   .list{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
   .item{border:1px solid #ece6db;border-radius:12px;padding:12px;cursor:pointer;background:#fff;text-align:left;font:inherit}
   .item[aria-pressed=true]{border-color:#2e5aac;box-shadow:0 0 0 2px #2e5aac inset}
-  .item.up{cursor:default;background:#fbfaf7}
-  .item.up[aria-current]{border-color:#f5b82e;box-shadow:0 0 0 2px #f5b82e inset;background:#fff4d6}
+  .item.up{background:#fbfaf7}
+  .item.up[aria-pressed=true]{border-color:#f5b82e;box-shadow:0 0 0 2px #f5b82e inset;background:#fff4d6}
   .item .g{font-size:11px;color:#6e665b}.item .n{font-weight:700;margin:2px 0 6px}.item .p{font-size:13px}
   .tier{font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;margin-left:6px;vertical-align:middle}
   .t0{background:#fff1cc;color:#2e5aac}.t1{background:#e6eefc;color:#2a56a6}.t2{background:#fde7dc;color:#b4481c}
@@ -54,6 +54,7 @@
 
 <script src="presale.js?v=20261204k"></script>
 <script src="chart.js?v=20261204k"></script><script src="fmt.js?v=20261204i"></script><script src="deals.js?v=20261204a"></script>
+<script src="valuation.js?v=20261204c"></script><script src="rules.js?v=20261205a"></script><script src="combo.js?v=20261204b"></script><script src="switch.js?v=20261205b"></script>
 <script>
 const TIERS = [{ label: '무료' }, { label: '9,900원' }, { label: '19,900원' }];
 const P = window.PRESALE, M = P.meta;
@@ -71,7 +72,7 @@ let tier = Number(q.get('tier') ?? 2);
 let group = pickGroup(q.get('group'), GROUPS, '전체');
 let sel = P.complexes.find(c => [c.name, ...c.aliases].some(n => norm(n) === norm(q.get('name')))) || null;
 if (sel && !q.get('group')) group = '전체';
-const selUp = sel ? null : UP.find(u => norm(u.name) === norm(q.get('name'))) || null;  // 인트로에서 '분양중' 단지를 고른 경우
+let selUp = sel ? null : UP.find(u => norm(u.name) === norm(q.get('name'))) || null;  // 인트로에서 '분양중' 단지를 고른 경우
 
 // 대표 평형 = 최근 3개월 거래가 가장 많은 평형(같으면 전체 거래 많은 쪽) → 요약 숫자가 표본 있는 평형에서 나오게
 const mainType = c => [...c.types].sort((a, b) => b.recentN - a.recentN || b.count - a.count)[0];
@@ -117,13 +118,30 @@ function detail(c) {
     ${others.length ? section(2, '다른 평형 추이', '거래 3건 이상인 평형만 보여줍니다.', others.map(t => typeBlock(c, t)).join('')) : ''}
     ${section(2, '최근 3개월 거래', `분양권 ${c.saleCount}건 · 입주권 ${c.rightCount}건 (전체 기간). 입주권은 조합원 추가분담금이 빠진 가격이라 프리미엄을 계산하지 않습니다.`,
       c.recent.length ? `<div class="deals"><table><thead><tr><th>계약일</th><th>면적·층</th><th>거래가</th><th>프리미엄</th></tr></thead><tbody>${rows}</tbody></table></div>${c.recent.some(r => oddPre(c, r) != null) ? `<p class="odd-note"><span class="odd" aria-hidden="true">!</span> 같은 주택형 최근 3개월 중간 가격보다 ${ODD * 100}% 넘게 싸거나 비싼 분양권 거래예요. 가족 간 거래·급매·특수한 층 등일 수 있어, 웃돈을 볼 때는 따로 떼어 보세요.</p>` : ''}` : '<p class="muted">최근 3개월 거래가 없습니다.</p>')}
-    ${c.notice ? `<p class="foot">분양가 출처: 청약홈 「${esc(c.notice.name)}」 (모집공고 ${esc(c.notice.noticeDate)}, 관리번호 ${esc(c.notice.manageNo)})</p>` : ''}`;
+    ${c.notice ? `<p class="foot">분양가 출처: 청약홈 「${esc(c.notice.name)}」 (모집공고 ${esc(c.notice.noticeDate)}, 관리번호 ${esc(c.notice.manageNo)})</p>` : ''}
+    ${switchPart(c)}`;
+}
+
+// 갈아타기·규제·내 조건(switch.js): 이 분양권을 '옮겨 갈 단지'로 넣고, 입주 때 지금 조건 그대로 옮긴다고 가정한다.
+function switchPart(c) {
+  const t = presaleTarget(c.name);
+  if (!t) return section(2, '갈아타기 계산', '', '<p class="muted">최근 3개월 분양권 거래가 있는 평형이 없어 살 가격을 정할 수 없습니다. 거래가 생기면 계산할 수 있어요.</p>');
+  return switchBlock(t);
+}
+const PREMISE = `<div class="notice"><b>입주 때도 지금과 같다는 전제</b><br>아래 계산·규제·세금은 입주(잔금) 때도 <b>지금의 법령·대출 규칙·세율과 지금 입력한 내 조건(집 수, 지금 집 가격·대출)이 그대로</b>라고 가정합니다. 입주 전에 법령이나 조건이 바뀌면 결과도 달라지니, 잔금 전에 은행·세무서에서 다시 확인하세요.</div>`;
+function switchBlock(t) { switchInit(t); return PREMISE + switchSection() + costsSection(); }
+
+// 분양 전 단지(공고만): 거래가 없으니 대표 평형 분양가(최고)에 당첨돼 산다고 보고 같은 계산을 붙인다.
+function upDetail(u) {
+  const t = presaleTarget(u.name, 'upcoming');
+  return `<div class="summary">${esc(u.name)}${eunNeun(u.name)} 청약 공고(${esc(u.noticeDate)})만 났고 아직 분양권 거래가 없습니다.${t ? ` 아래는 전용 ${t.est.area}㎡ 분양가(최고) <b>${eok(t.est.price)}</b>에 당첨돼 산다고 보고 계산했어요.` : ''}</div>
+    ${t ? switchBlock(t) : '<p class="muted">공고에 평형별 분양가가 없어 계산할 수 없습니다.</p>'}`;
 }
 
 function upCard(u) {
   const d = u.noticeDate.slice(2).replace(/-/g, '.');
-  return `<div class="item up"${u === selUp ? ' id="pickedUp" aria-current="true"' : ''}><div class="g">${esc(u.group)} · 공고 ${esc(d)} · ${Number(u.households || 0).toLocaleString()}세대</div><div class="n">${esc(u.name)}</div>
-    <div class="p">${u.types.slice(0, 3).map(([a, v]) => `전용 ${a}㎡ <b>${eok(v)}</b>`).join('<br>')}${u.types.length > 3 ? `<br><span class="muted">외 ${u.types.length - 3}개 평형</span>` : ''}</div></div>`;
+  return `<button class="item up" aria-pressed="${u === selUp}" onclick="selUp=UP[${UP.indexOf(u)}];sel=null;render();document.getElementById('detail').scrollIntoView({behavior:'smooth'})"><div class="g">${esc(u.group)} · 공고 ${esc(d)} · ${Number(u.households || 0).toLocaleString()}세대</div><div class="n">${esc(u.name)}</div>
+    <div class="p">${u.types.slice(0, 3).map(([a, v]) => `전용 ${a}㎡ <b>${eok(v)}</b>`).join('<br>')}${u.types.length > 3 ? `<br><span class="muted">외 ${u.types.length - 3}개 평형</span>` : ''}</div></button>`;
 }
 
 function render() {
@@ -136,10 +154,10 @@ function render() {
     ${M.hasSalePrice ? '' : `<div class="notice"><b>분양가 연결 대기 중</b><br>프리미엄 = 분양권 거래가 − 분양가입니다. 분양가는 청약홈(한국부동산원) 공공 API에서 받는데, 아직 사용 승인이 나지 않아 지금은 <b>분양권 거래가 추이만</b> 보입니다. 승인되면 같은 화면에 분양가 선과 프리미엄이 자동으로 들어갑니다.</div>`}
     <div class="bar">생활권: ${['전체', ...GROUPS].map(g => `<button aria-pressed="${g === group}" onclick="group=${JSON.stringify(g).replace(/"/g, '&quot;')};render()">${esc(g)}</button>`).join('')}</div>
     ${section(0, '거래 중인 분양권 단지', `최근 12개월에 분양권 거래가 ${M.minRecent}건 이상인 단지입니다. 단지를 누르면 아래에 자세한 추이가 나옵니다.`,
-      !list.length ? '<p class="muted">이 생활권에는 지금 거래 중인 분양권 단지가 없습니다.</p>' : `<div class="list">${list.map(c => { const t = mainType(c); return `<button class="item" aria-pressed="${c === sel}" onclick="sel=P.complexes[${P.complexes.indexOf(c)}];render();document.getElementById('detail').scrollIntoView({behavior:'smooth'})">
+      !list.length ? '<p class="muted">이 생활권에는 지금 거래 중인 분양권 단지가 없습니다.</p>' : `<div class="list">${list.map(c => { const t = mainType(c); return `<button class="item" aria-pressed="${c === sel}" onclick="sel=P.complexes[${P.complexes.indexOf(c)}];selUp=null;render();document.getElementById('detail').scrollIntoView({behavior:'smooth'})">
         <div class="g">${esc(c.group)}</div><div class="n">${esc(c.name)}</div>
         <div class="p">${t.recentMedian ? `전용 ${Math.round(t.area)}㎡ 최근 <b>${eok(t.recentMedian)}</b><br>프리미엄 ${prem(t)}` : '<span class="muted">최근 3개월 거래 없음</span>'}</div></button>`; }).join('')}</div>`)}
-    <div id="detail">${sel ? detail(sel) : '<p class="muted">위에서 단지를 고르세요.</p>'}</div>
+    <div id="detail">${sel ? detail(sel) : selUp ? upDetail(selUp) : '<p class="muted">위에서 단지를 고르세요.</p>'}</div>
     ${ups.length ? section(0, '분양 공고만 있는 단지 (거래 전)', `최근 ${M.upcomingMonths / 12}년 안에 청약 공고가 났지만 아직 분양권 실거래가 없는 단지입니다. 전매가 가능해져 거래가 생기면 위 목록으로 옮겨 웃돈을 계산합니다. 금액은 평형마다 세대수가 가장 많은 주택형의 분양가(최고)입니다.`,
       `<div class="list">${ups.map(upCard).join('')}</div>`) : ''}
     <p class="foot">국토교통부 아파트 분양권전매 실거래가 · 해제 거래 제외 · 분양가는 청약홈 주택형별 공급금액 최고가 기준이라 실제 웃돈보다 작게(보수적으로) 나옵니다 ·
@@ -148,7 +166,7 @@ function render() {
 
 document.getElementById('sub').innerHTML = `${Object.entries(M.groups).map(([g, v]) => v.complexes ? `${esc(g)} ${v.complexes}` : '').filter(Boolean).join(' · ')} · 단지 ${P.complexes.length}개 · <a href="map.html">← 지도</a>`;
 render();
-if (selUp) document.getElementById('pickedUp').scrollIntoView({ block: 'center' });
+if (sel && q.get('name') || selUp) document.getElementById('detail').scrollIntoView({ block: 'start' });  // 인트로에서 단지를 골라 왔으면 그 단지 내용부터
 </script>
 </body>
 </html>

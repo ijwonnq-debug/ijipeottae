@@ -223,6 +223,21 @@
       "src": [
         "law_income_tax"
       ]
+    },
+    "presale_cgt": {
+      "status": "공식",
+      "desc": "1주택 + 분양권 양도세 특례(소득세법 시행령 제156조의3, 2026-12-04 원문 확인): 지금 집을 산 지 1년이 지난 뒤 분양권을 사고 ② 분양권 취득일부터 3년 안에 지금 집을 팔거나, ③ 3년이 지났어도 새 아파트 완성 전 또는 완성 후 3년 안에 지금 집을 팔고 완성 후 3년 안에 세대 전원이 이사해 1년 이상 계속 거주하면 1세대 1주택으로 본다(지금 집 자체의 2년 보유 등 비과세 요건은 따로).",
+      "years": 3,
+      "src": [
+        "law_income_tax_156_3"
+      ]
+    },
+    "presale_acq": {
+      "status": "공식",
+      "desc": "분양권으로 새 집을 받는 일시적 2주택 취득세(지방세법 시행령 제28조의5 ①②): 기한은 분양권에 의한 주택을 취득한 날(입주·잔금)부터 3년(두 집 모두 조정대상지역이면 2년). 그 안에 지금 집을 팔면 1주택 세율.",
+      "src": [
+        "law_local_tax_28_5"
+      ]
     }
   },
   "sources": {
@@ -245,6 +260,7 @@
     "korea_0627": "https://www.korea.kr/news/policyNewsView.do?newsId=148945077",
     "fsc_0627": "https://www.fsc.go.kr/no010101/84824",
     "korea_0929_tax": "https://www.korea.kr/news/policyNewsView.do?newsId=148972735",
-    "law_local_tax_28_5": "https://www.law.go.kr/법령/지방세법시행령/제28조의5"
+    "law_local_tax_28_5": "https://www.law.go.kr/법령/지방세법시행령/제28조의5",
+    "law_income_tax_156_3": "https://www.law.go.kr/법령/소득세법시행령/제156조의3"
   }
 }
