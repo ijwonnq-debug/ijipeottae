@@ -1,0 +1,360 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>단지 상대가치 리포트</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,'Noto Sans KR',sans-serif;color:#1d2824;background:#f4f1eb}
+  header{padding:20px 24px;background:#183f35;color:#fff}
+  header h1{margin:0;font-size:24px}
+  header p{margin:4px 0 0;color:#cce3d9;font-size:13px}
+  main{max-width:880px;margin:0 auto;padding:20px 16px 60px}
+  .tiers{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:16px;font-size:13px;color:#60726b}
+  .tiers button{border:1px solid #c9d6d0;background:#fff;border-radius:999px;padding:6px 14px;font-size:13px;cursor:pointer}
+  .tiers button[aria-pressed=true]{background:#183f35;color:#fff;border-color:#183f35}
+  section{background:#fff;border-radius:16px;padding:20px;margin-bottom:16px;position:relative}
+  section h2{margin:0 0 4px;font-size:18px}
+  .tier{font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;margin-left:6px;vertical-align:middle}
+  .t0{background:#e3f1ea;color:#176f58}.t1{background:#e6eefc;color:#2a56a6}.t2{background:#fde7dc;color:#b4481c}
+  .desc{color:#60726b;font-size:13px;margin:0 0 14px;line-height:1.6}
+  .locked .body{filter:blur(6px);pointer-events:none;user-select:none;max-height:180px;overflow:hidden}
+  .lock{display:none;position:absolute;inset:60px 20px 20px;align-items:center;justify-content:center;flex-direction:column;gap:6px;text-align:center;font-size:14px}
+  .locked .lock{display:flex}
+  .lock b{font-size:16px}
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+  .card{border:1px solid #e5e8e6;border-radius:12px;padding:14px}
+  .card .k{font-size:12px;color:#60726b}
+  .card .v{font-size:26px;font-weight:700;margin:4px 0}
+  .up{color:#c2410c}.down{color:#2563eb}
+  .card .why{font-size:12px;color:#60726b;line-height:1.5}
+  svg text{font-size:11px;fill:#60726b}
+  .muted{color:#8a9691}
+  select{font-size:14px;padding:6px;border-radius:8px;border:1px solid #c9d6d0;max-width:100%}
+  .must{display:block;width:100%;margin-top:12px;padding:14px;border:0;border-radius:12px;background:#183f35;color:#fff;font-size:15px;font-weight:700;cursor:pointer;text-align:left}
+  .why-box{background:#fff7e6;border:1px solid #f1d49a;border-radius:12px;padding:14px;font-size:13px;line-height:1.7;margin:12px 0}
+  .q{margin:14px 0}.qt{font-weight:700;font-size:14px}.qw{font-size:12px;color:#60726b;margin:2px 0 6px;line-height:1.5}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  .chips button{border:1px solid #c9d6d0;background:#fff;border-radius:999px;padding:8px 14px;font-size:14px;cursor:pointer}
+  .chips button[aria-pressed=true]{background:#176f58;color:#fff;border-color:#176f58}
+  .price{font-size:20px;font-weight:700;min-width:80px;text-align:center}
+  .progress{font-size:13px;color:#176f58;font-weight:700}
+  .res{list-style:none;padding:0;margin:8px 0;font-size:14px;line-height:1.6}.res li{padding:8px 10px;border-radius:8px;margin:4px 0}
+  .res .ok{background:#eef7f2}.res .warn{background:#fff7e6}.res .stop{background:#fdecea}
+  .foot{font-size:12px;color:#8a9691;line-height:1.6}
+  .deals{overflow:auto;border:1px solid #e5e8e6;border-radius:10px}
+  .deals table{border-collapse:collapse;width:100%;font-size:13px}
+  .deals th,.deals td{padding:8px 10px;border-bottom:1px solid #eef1ef;text-align:left;vertical-align:top}
+  .deals td:last-child{text-align:right}
+  .deals thead th{background:#eef4f1}
+  .summary{background:#183f35;color:#fff;border-radius:16px;padding:16px 18px;font-size:16px;line-height:1.6;margin:0 0 16px}
+  p.summary{background:#eef7f2;color:#1d2824;font-size:15px}
+  .lrow{display:grid;grid-template-columns:minmax(0,200px) 1fr 110px;gap:8px;align-items:center;margin:6px 0;font-size:13px}
+  .lbar{background:#eef1ef;border-radius:6px;height:14px;position:relative}.lbar span{position:absolute;inset:0 auto 0 0;border-radius:6px}
+  .lval{text-align:right;white-space:nowrap}
+  .tiers button,.chips button{min-height:44px}
+  @media(max-width:600px){
+    header{padding:16px}header h1{font-size:20px}main{padding:12px 10px 40px}section{padding:16px 14px}
+    .lrow{grid-template-columns:1fr auto}.lbar{grid-column:1/-1;order:3}
+    .stack thead{display:none}.stack tr{display:block;padding:8px 0;border-bottom:1px solid #eef1ef}
+    .stack th,.stack td{display:block;border:0;padding:2px 12px;text-align:left!important}
+    .stack td[data-l]::before{content:attr(data-l) " · ";color:#8a9691;font-size:12px}
+    .cards{grid-template-columns:1fr}.chips button{padding:10px 12px}
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title">단지 상대가치 리포트</h1>
+  <p id="sub"></p>
+</header>
+<main id="main"></main>
+
+<script src="valuation.js?v=20261204c"></script><script src="rules.js?v=20261204e"></script><script src="chart.js?v=20261204g"></script><script src="fmt.js?v=20261204i"></script><!-- 자료를 새로 만들면 v 값을 바꿔 브라우저 캐시를 피한다 -->
+<script>
+// 상품 구조: 등급별로 보이는 섹션과 비율 추이 기간(년). 최종본에서 19,900 등급만 10년으로 늘린다.
+const TIERS = [
+  { label: '무료', years: 0 },
+  { label: '9,900원', years: 3 },
+  { label: '19,900원', years: 5 },  // shortcut: 데이터 5년치뿐, 10년치 받으면 10으로
+];
+const V = window.VALUATION, M = V.meta;
+const q = new URLSearchParams(location.search);
+const C = V.complexes.find(c => c.group === q.get('group') && c.address === q.get('addr') && c.name === q.get('name'))
+       || V.complexes.find(c => c.address === q.get('addr') && c.name === q.get('name'))
+       || V.complexes.find(c => c.name === q.get('name'));
+const G = C && M.groups[C.group];  // 이 단지가 속한 생활권의 기준 자료
+const esc = s => String(s ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+const won = perPy;  // 평당가 표기 (fmt.js)
+let tier = Number(q.get('tier') ?? 2);
+
+function windowed(series, years) {
+  const [y, qq] = [Number(G.to.slice(0, 4)), Number(G.to[5])];
+  const idx = y * 4 + qq - 1 - (years * 4 - 1);
+  const from = `${Math.floor(idx / 4)}Q${idx % 4 + 1}`;
+  return series.filter(s => s[0] >= from);
+}
+
+function section(minTier, title, desc, body) {
+  const locked = tier < minTier;
+  return `<section class="${locked ? 'locked' : ''}"><h2>${title}<span class="tier t${minTier}">${TIERS[minTier].label}</span></h2>
+    <p class="desc">${desc}</p><div class="body">${body}</div>
+    <div class="lock" aria-hidden="${!locked}"><b>🔒 ${TIERS[minTier].label} 리포트에서 열립니다</b><span class="muted">위 등급 버튼으로 미리보기를 바꿔 볼 수 있습니다 (프로토타입)</span></div></section>`;
+}
+
+function ladderSection() {
+  const L = V.ladders[C.group], i = L.findIndex(r => r[1] === C.address && r[0] === C.name);
+  if (i < 0) return section(0, '가격 사다리', '', `<p class="muted">최근 12개월 거래가 ${C.recentCount}건이라 사다리에 올리지 않았습니다 (5건 이상 필요).</p>`);
+  const rows = L.slice(Math.max(0, i - 5), i + 6), max = L[0][2];
+  const peer = C.scenarios.peer;
+  const body = rows.map(r => {
+    const me = r[1] === C.address && r[0] === C.name;
+    return `<div class="lrow" style="${me ? 'font-weight:700' : ''}">
+      <span class="lname">${L.indexOf(r) + 1}. ${esc(r[0])} <span class="muted">(${esc(r[3])})</span></span>
+      <span class="lbar"><span style="width:${r[2] / max * 100}%;background:${me ? '#c2410c' : '#8fb9a8'}"></span></span>
+      <span class="lval">${won(r[2])}</span></div>`;
+  }).join('');
+  const ghost = peer && tier >= 1 ? `<p class="desc" style="margin-top:12px">비교 기준 · <b>같은 생활권·같은 연식대(준공 ±${M.peerYears}년) ${peer.count}개 단지 중위 평당가: ${won(peer.pp)}</b> → 이 단지는 그보다 ${signed((C.pp / peer.pp - 1) * 100)} 위치</p>` : '';
+  return section(0, '가격 사다리', `${esc(C.group)}에서 최근 12개월 거래 5건 이상인 ${L.length}개 단지를 전용 평당가 순으로 세웠습니다. <b>${L.length}개 중 ${i + 1}위</b>입니다.`, body + ghost);
+}
+
+function scenarioCard(title, s, why) {
+  if (!s) return `<div class="card"><div class="k">${title}</div><div class="v muted">-</div><div class="why">표본이 부족해 계산하지 않았습니다.</div></div>`;
+  return `<div class="card"><div class="k">${title}</div><div class="v">${signed(s.upside)}</div><div class="why">${why}</div></div>`;
+}
+
+function ratioSection(minTier, years) {
+  const win = windowed(C.series, years), s = C.scenarios[`ratio${years}`];
+  return section(minTier, `상대가격 비율 추이 · 최근 ${years}년`,
+    `이 단지 평당가가 ${esc(C.group)} 평균보다 몇 % 높거나 낮게 거래됐는지 분기별로 그렸습니다. 0%가 ${esc(C.group)} 평균, 빨간 점선은 이 기간의 평소 수준입니다.`,
+    lineChart(win.map(r => [r[0], (r[2] - 1) * 100]), { avg: s ? (s.avg - 1) * 100 : undefined, avgLabel: `${years}년 평소`, fmt: v => `${pct(v) > 0 ? '+' : ''}${pct(v)}%` }) +
+    `<div class="cards" style="margin-top:12px">${scenarioCard(`${years}년 평소 수준으로 돌아가면`, s,
+      s ? `지금 ${vsText(C.latest[2], '지역 평균')} → ${years}년 평소에는 ${vsText(s.avg, '지역 평균')} (분기 ${s.points}개 기준). 지역 전체 가격이 그대로일 때의 차이입니다.` : '')}</div>`);
+}
+
+function switchSection() {
+  const groupsOrder = Object.keys(M.groups);
+  const others = V.complexes.filter(c => c !== C && c.series.length >= 4)
+    .sort((a, b) => groupsOrder.indexOf(a.group) - groupsOrder.indexOf(b.group) || a.name.localeCompare(b.name, 'ko'));
+  // 생활권별로 묶어 보여준다. 다른 시로 갈아타는 비교도 된다.
+  const opts = groupsOrder.map(g => `<optgroup label="${esc(g)}">${others.map((c, i) => c.group !== g ? '' : `<option value="${i}">${esc(c.name)} (${esc(c.address.split(' ').slice(-2).join(' '))})</option>`).join('')}</optgroup>`).join('');
+  setTimeout(() => {
+    const sel = document.getElementById('target'); if (!sel) return;
+    const draw = () => {
+      const T = others[sel.value], tq = Object.fromEntries(T.series.map(s => [s[0], s[1]]));
+      const pair = C.series.filter(s => tq[s[0]]).map(s => [s[0], (s[1] / tq[s[0]] - 1) * 100]);  // 내 단지가 상대보다 몇 % 비싼지
+      const avg = pair.length ? pair.reduce((a, p) => a + p[1], 0) / pair.length : null;
+      const now = pair[pair.length - 1];
+      document.getElementById('pair').innerHTML = pair.length < 2 ? '<p class="muted">두 단지 모두 거래가 있는 분기가 부족합니다.</p>' :
+        `<p class="summary">${now[1] > avg ? '지금은 평소보다 <b>갈아타기에 유리한</b> 구간입니다' : '지금은 평소보다 <b>갈아타기에 불리한</b> 구간입니다'}: 내 단지 평당가가 ${esc(T.name)}보다 지금 ${Math.abs(pct(now[1]))}% ${pct(now[1]) >= 0 ? '높고' : '낮고'}, 평소에는 ${Math.abs(pct(avg))}% ${pct(avg) >= 0 ? '높았습니다' : '낮았습니다'}.</p>` +
+        lineChart(pair, { avg, avgLabel: '평소', fmt: v => `${pct(v) > 0 ? '+' : ''}${pct(v)}%` }) +
+        `<p class="desc">0% = 두 단지 평당가가 같음. 위로 갈수록 내 단지가 비싸게 거래된 것입니다. 과거 패턴 기준이며 앞으로를 뜻하지 않습니다.</p>`;
+    };
+    sel.onchange = () => { draw(); drawCosts(others[sel.value]); };
+    draw(); drawCosts(others[sel.value]);
+  });
+  return section(2, '갈아타기 타이밍 · 두 단지 가격 비율',
+    '내 단지를 팔고 다른 단지로 옮길 때, 두 단지의 평당가 비율이 지금 과거 평균보다 유리한지 봅니다.',
+    `<label>옮겨 갈 단지 <select id="target">${opts}</select></label><div id="pair" style="margin-top:12px"></div>`);
+}
+
+// ── 갈아타기 조건(대출·규제·세금): rules.js(조회설정/갈아타기_규칙.json)를 읽는다 ──
+const R = window.RULES;
+const PY84 = 84 / 3.3058;  // 전용 84㎡ = 약 25.4평. 평당가로 84㎡ 가격을 어림한다
+const STATUS = { 공식: '법령·공식 발표 확인', 보도: '언론 보도 확인(원문 미확인)', 확인필요: '출처끼리 다름 · 확인 필요' };
+const badge = st => `<span class="tier ${st === '공식' ? 't0' : st === '보도' ? 't1' : 't2'}" title="${esc(STATUS[st])}">${esc(st)}</span>`;
+const eokStr = money;  // 금액 표기 (fmt.js)
+
+function loanLimit(price, reg) {  // price, 결과 모두 만원. 1주택자가 처분 조건으로 받는 경우(무주택과 같은 LTV)
+  const byLtv = price * (reg.규제지역 ? R.loan.ltv.규제지역 : R.loan.ltv.비규제지역) / 100;
+  // 수도권 또는 규제지역이면 시가 구간별 상한(비규제 수도권도 포함)
+  const cap = (reg.수도권 || reg.규제지역) ? R.loan.cap.구간.find(([upTo]) => upTo === null || price <= upTo)[1] : Infinity;
+  return Math.min(byLtv, cap);
+}
+function acqTax(price) {  // 1주택(일시적 2주택 포함) 취득세 본세, 만원
+  const e = price / 1e4, rate = e <= 6 ? 1 : e <= 9 ? e * 2 / 3 - 3 : 3;
+  return { rate: Math.round(rate * 100) / 100, tax: price * rate / 100 };
+}
+// 자체 점검: 규칙표 숫자가 바뀌면 같이 고쳐야 하는 기준값
+console.assert(acqTax(60000).rate === 1 && acqTax(75000).rate === 2 && acqTax(100000).rate === 3, 'acqTax');
+console.assert(loanLimit(100000, { 규제지역: true, 수도권: true }) === 40000 && loanLimit(100000, { 규제지역: false, 수도권: true }) === 60000
+  && loanLimit(200000, { 규제지역: true, 수도권: true }) === 40000 && loanLimit(200000, { 규제지역: false, 수도권: true }) === 40000, 'loanLimit');
+
+// 내 조건(클릭으로만 고름). 단지를 바꿔도 유지한다. null = 아직 안 고름.
+const MY = { houses: null, hold2: null, adj: null, live2: null, debt: null, order: null, sell: null, buy: null, priceTouched: false };
+const DEBT = { 0: '없음', 5000: '1억 미만', 15000: '1~2억', 25000: '2~3억', 40000: '3~5억', 50000: '5억 이상' };  // 값 = 계산에 쓰는 대표값(만원)
+let TARGET = null;
+
+function chips(key, options, title, why) {
+  return `<div class="q"><div class="qt">${title}</div>${why ? `<div class="qw">${why}</div>` : ''}
+    <div class="chips">${options.map(([v, label]) => `<button type="button" aria-pressed="${MY[key] === v}" onclick="MY.${key}=${JSON.stringify(v).replace(/"/g, '&quot;')};drawMyCase()">${label}</button>`).join('')}</div></div>`;
+}
+function stepper(key, title) {
+  const v = MY[key];
+  const b = d => `<button type="button" onclick="MY.${key}=Math.max(5000, MY.${key}+${d});MY.priceTouched=true;drawMyCase()">${d > 0 ? '+' : '−'}${Math.abs(d) / 1e4}억</button>`;
+  return `<div class="q"><div class="qt">${title}</div><div class="chips">${b(-10000)}${b(-1000)}<span class="price">${(v / 1e4).toFixed(1)}억</span>${b(1000)}${b(10000)}</div></div>`;
+}
+
+function drawCosts(T) {
+  TARGET = T;
+  const box = document.getElementById('costs'); if (!box || !R) return;
+  const from = R.regions[C.group], to = R.regions[T.group];
+  const ppNow = c => (c.latest || c.series[c.series.length - 1])[1];
+  if (!MY.priceTouched || MY.sell === null) {  // 사용자가 가격을 안 건드렸으면 단지가 바뀔 때 추정가로 다시 맞춘다
+    MY.sell = Math.round(ppNow(C) * PY84 / 1000) * 1000;
+    MY.buy = Math.round(ppNow(T) * PY84 / 1000) * 1000;
+  }
+  const bothAdj = from.규제지역 && to.규제지역;
+  const years = bothAdj ? R.tax.temp2_cgt.years.둘다조정_2026_08_04이후 : R.tax.temp2_cgt.years.기본;
+  const row = (k, a, b) => `<tr><th>${k}</th><td data-l="지금 집">${a}</td><td data-l="옮겨 갈 집">${b}</td></tr>`;
+  const regText = r => r.규제지역 ? `<b class="up">규제지역</b><br><span class="muted">${esc(r.규제종류)} · ${esc(r.규제시작)}~</span>` : '비규제지역';
+  const toheoText = r => r.토허구역 ? `<b class="up">토지거래허가구역</b><br><span class="muted">${esc(r.토허기간)} · 2년 실거주, 갭투자 불가${r.토허만료임박 ? '<br>⚠ 곧 만료 · 연장 여부 미발표' : ''}</span>` : '해당 없음';
+  box.innerHTML = `
+    <div class="deals"><table class="stack">
+      <thead><tr><th></th><th>지금 집 · ${esc(C.group)}</th><th>옮겨 갈 집 · ${esc(T.name)} (${esc(T.group)})</th></tr></thead>
+      <tbody>
+        ${row('규제지역', regText(from), regText(to))}
+        ${row('토지거래허가', toheoText(from), toheoText(to))}
+        ${row('주담대 LTV<br><span class="muted" style="font-weight:400">(무주택·처분조건 1주택)</span>', '-', `${to.규제지역 ? R.loan.ltv.규제지역 : R.loan.ltv.비규제지역}%`)}
+        ${row('주담대 조건', (to.수도권 || to.규제지역) ? `1주택자가 대출 받으면 <b>${R.loan.movein.months}개월 안에 처분</b>` : '-', (to.수도권 || to.규제지역) ? `${R.loan.movein.months}개월 안 전입` : '<span class="muted">해당 규칙 없음</span>')}
+        ${row('세금 특례 처분기한', `새 집 취득 후 <b>${years}년 안</b>`, bothAdj ? '<span class="muted">두 집 모두 조정대상지역 → 2년</span>' : '<span class="muted">한쪽이 비조정 → 3년</span>')}
+      </tbody></table></div>
+    <p class="muted" style="font-size:12px">규칙 기준일 ${esc(R.기준일)} · 지역 공통 조건입니다. 실제로 나에게 적용되는 대출·세금은 아래 필수 확인 사항에서 내 조건을 골라야 나옵니다.</p>
+    <button type="button" class="must" aria-expanded="${!!MY.open}" onclick="MY.open=!MY.open;drawCosts(TARGET)">📋 필수 확인 사항 — 내 조건 고르고 결과 보기 ${MY.open ? '▴' : '▾'}</button>
+    <div id="mycase" ${MY.open ? '' : 'hidden'}></div>
+    <details style="margin-top:12px;font-size:13px"><summary>규칙과 출처 보기</summary>
+      <ul style="line-height:1.7;padding-left:18px">${[R.loan.ltv, R.loan.cap, R.loan.dsr, R.loan.movein, R.regulation.toheo, R.tax.temp2_cgt, R.tax.temp2_acq, R.tax.one_house, R.tax.acq_rate, R.tax.heavy]
+        .map(r => `<li>${badge(r.status)} ${esc(r.desc)} ${(r.src || []).map(k => `<a href="${esc(R.sources[k])}" target="_blank" rel="noopener">[출처]</a>`).join(' ')}</li>`).join('')}</ul>
+      <p class="muted">${esc(R.주의)}</p></details>`;
+  if (MY.open) drawMyCase();
+}
+
+function drawMyCase() {
+  const box = document.getElementById('mycase'); if (!box) return;
+  const T = TARGET, from = R.regions[C.group], to = R.regions[T.group];
+  const owner = MY.houses === '1';
+  const needLive = owner && (MY.adj === 'yes' || MY.adj === 'unknown');
+  const keys = ['houses', ...(owner ? ['hold2', 'adj', ...(needLive ? ['live2'] : []), 'debt', 'order'] : [])];
+  const done = keys.filter(k => MY[k] !== null).length;
+  const form = `
+    <div class="why-box"><b>왜 내 조건이 필요한가요?</b><br>
+      같은 집을 사도 <b>지금 집이 몇 채인지, 얼마나 보유·거주했는지, 대출이 얼마 남았는지, 어떤 순서로 사고파는지</b>에 따라
+      대출 한도·처분 기한·양도세 비과세 여부가 완전히 달라집니다. 지역 공통 표만 보고 계획하면 "대출이 안 나온다", "세금이 나온다"를 계약 뒤에 알게 될 수 있어요.
+      모두 <b>버튼만 눌러</b> 고르면 되고, 고른 내용은 이 화면 밖으로 보내지 않습니다.</div>
+    ${chips('houses', [['0', '없음 (무주택)'], ['1', '1채 (이 단지)'], ['2+', '2채 이상']], '1. 지금 가진 집은 몇 채인가요?', '집 수에 따라 대출 가능 여부와 세율이 달라집니다. 분양권·입주권도 1채로 셉니다.')}
+    ${owner ? `
+      ${chips('hold2', [['n', '2년 미만'], ['y', '2년 이상']], '2. 지금 집을 가진 지 얼마나 됐나요?', '1주택 양도세 비과세는 2년 이상 보유가 기본 조건입니다. 등기부 등본의 소유권 이전 날짜 기준.')}
+      ${chips('adj', [['yes', '예'], ['no', '아니요'], ['unknown', '모르겠어요']], '3. 지금 집을 살 때, 그 지역이 조정대상지역이었나요?',
+        `취득 당시 조정대상지역이었다면 비과세에 <b>2년 거주</b>도 필요합니다. 지금 ${esc(C.group)}은 ${from.규제지역 ? `${esc(from.규제시작)}부터 규제지역` : '비규제지역'}이지만, 과거 지정 이력은 따로 확인해야 합니다(경기 많은 지역이 2020~2022년에 조정대상지역이었습니다).`)}
+      ${needLive ? chips('live2', [['n', '2년 미만'], ['y', '2년 이상']], '4. 지금 집에 실제로 산 기간은요?', '주민등록 전입 기간 기준입니다.') : ''}
+      ${chips('debt', Object.entries(DEBT).map(([v, l]) => [Number(v), l]), `${needLive ? 5 : 4}. 지금 집에 남은 주택담보대출은요?`, '집을 팔면 이 대출부터 갚아야 해서, 새 집에 쓸 수 있는 돈이 줄어듭니다. 구간 대표값으로 계산합니다.')}
+      ${chips('order', [['sellFirst', '먼저 팔고 산다'], ['buyFirst', '먼저 사고 나중에 판다']], `${needLive ? 6 : 5}. 어떤 순서로 하실 건가요?`, '먼저 사면 잠시 2주택이 되어, 대출은 6개월·세금은 2~3년 안에 지금 집을 팔아야 합니다.')}
+      ${stepper('sell', '지금 집 팔 가격')}` : ''}
+    ${MY.houses !== null ? stepper('buy', '옮겨 갈 집 살 가격') : ''}
+    ${MY.houses !== null ? '<p class="muted" style="font-size:12px">가격 처음 값은 최근 분기 평당가로 어림한 전용 84㎡ 가격입니다. 실제 매물 가격에 맞게 버튼으로 조정하세요.</p>' : ''}
+    <p class="progress">${done}/${keys.length} 선택${done < keys.length ? ' · 모두 고르면 결과가 나옵니다' : ''}</p>`;
+  box.innerHTML = form + (done === keys.length ? myResult(T, from, to) : '');
+}
+
+function myResult(T, from, to) {
+  const ok = t => `<li class="ok">✅ ${t}</li>`, warn = t => `<li class="warn">⚠ ${t}</li>`, stop = t => `<li class="stop">⛔ ${t}</li>`;
+  const metro = to.수도권 || to.규제지역, m = R.loan.movein.months;
+  if (MY.houses === '2+') {
+    return `<p class="summary">2채 이상이면 대출·세금 규칙이 크게 달라져, 은행·세무사 상담이 먼저 필요합니다.</p><ul class="res">${stop(`2채 이상 보유자는 이 계산에서 다루지 않습니다. ${to.규제지역 ? '옮겨 갈 곳이 규제지역이라 추가 구입 주담대가 막혀 있고(LTV 0%), ' : ''}조정대상지역에서는 취득세·양도세 중과가 적용될 수 있습니다. 은행과 세무사 상담이 먼저입니다.`)}</ul>`;
+  }
+  const buy = MY.buy, acq = acqTax(buy), loan = loanLimit(buy, to);
+  const items = [];
+  if (to.토허구역) items.push(warn(`옮겨 갈 곳은 토지거래허가구역입니다. 계약 전 허가가 필요하고, 2년 실거주해야 해서 전세를 끼고 살 수 없습니다.`));
+  if (MY.houses === '0') {
+    items.push(ok(`무주택 기준 주담대 최대 ${eokStr(loan)} (LTV ${to.규제지역 ? R.loan.ltv.규제지역 : R.loan.ltv.비규제지역}%, 상한 적용, 소득에 따른 DSR 미반영)`));
+    if (metro) items.push(warn(`주담대를 받으면 ${m}개월 안에 전입해야 합니다.`));
+    items.push(ok(`취득세 본세 ${acq.rate}% = ${eokStr(acq.tax)}`));
+    const need = buy + acq.tax - loan;
+    const line = `${cashLine(need)}, ${metro ? `대출을 받으면 ${m}개월 안에 전입해야 합니다` : '확인된 큰 제약은 없습니다'}.`;
+    return `<p class="summary">${line}</p><ul class="res">${items.join('')}</ul>${cashTable([['옮겨 갈 집 가격', buy], ['+ 취득세 본세', acq.tax], ['− 주담대 최대', -loan]], need)}`;
+  }
+  // 1주택자
+  const bothAdj = from.규제지역 && to.규제지역;
+  const years = bothAdj ? R.tax.temp2_cgt.years.둘다조정_2026_08_04이후 : R.tax.temp2_cgt.years.기본;
+  if (MY.order === 'buyFirst') {
+    items.push(metro ? warn(`<b>대출 조건:</b> 새 집 주담대(최대 ${eokStr(loan)})를 받으면 <b>${m}개월 안에 지금 집 명의이전</b>까지 끝내야 합니다. 어기면 대출이 바로 회수되고 3년간 주택 대출이 막힙니다.`)
+                     : ok(`주담대 최대 ${eokStr(loan)} (지금 집 처분 조건, 은행 약정 확인)`));
+    items.push(warn(`<b>세금 기한:</b> 새 집 취득 후 <b>${years}년 안</b>에 지금 집을 팔아야 일시적 2주택 특례(양도세 비과세·취득세 1주택 세율)를 받습니다.${metro ? ` 대출 조건(${m}개월)이 더 빠듯합니다.` : ''}`));
+  } else {
+    items.push(ok(`먼저 팔면 새 집을 살 때 무주택이라 처분 조건 없이 주담대 최대 ${eokStr(loan)}${metro ? ` · ${m}개월 안 전입 필요` : ''}`));
+  }
+  const exempt = MY.hold2 === 'y' && (MY.adj === 'no' || MY.live2 === 'y');
+  if (exempt) {
+    items.push(ok(`지금 집 양도세: 1세대 1주택 비과세 요건 충족${MY.order === 'buyFirst' ? `(${years}년 안 양도 시)` : ''}`));
+    if (MY.sell > 120000) items.push(warn(`판 가격 ${eokStr(MY.sell)} 중 12억을 넘는 부분은 과세됩니다. 아래 계산에는 빠져 있어요.`));
+  } else if (MY.hold2 === 'y' && MY.adj === 'unknown') {
+    items.push(warn(`거주 2년이 안 돼서, 살 때 조정대상지역이었다면 양도세가 나옵니다. 등기부 취득일과 그때 지정 여부를 먼저 확인하세요.`));
+  } else {
+    items.push(stop(`지금 집 양도세 비과세 요건이 안 됩니다(${MY.hold2 === 'n' ? '보유 2년 미만' : '거주 2년 미만'}). 양도세가 나오며 아래 계산에는 빠져 있습니다. 세무사 상담을 권합니다.`));
+  }
+  items.push(ok(`새 집 취득세 본세 ${acq.rate}% = ${eokStr(acq.tax)}${MY.order === 'buyFirst' ? ` (기한 안에 지금 집을 팔 때. 못 팔면 중과세율로 추징)` : ''}`));
+  const net = MY.sell - MY.debt, need = buy + acq.tax - loan - net;
+  const extra = MY.order === 'buyFirst' && metro ? `대출을 받으면 <b>${m}개월 안에 지금 집을 팔아야</b> 합니다`
+    : exempt ? (to.토허구역 ? '새 집에 2년 실거주해야 합니다' : '확인된 큰 제약은 없습니다')
+    : MY.hold2 === 'y' && MY.adj === 'unknown' ? '지금 집 양도세가 나오는지 먼저 확인해야 합니다' : '지금 집 <b>양도세가 나옵니다</b>(계산에서 빠짐)';
+  return `<p class="summary">${cashLine(need)}, ${extra}.</p><ul class="res">${items.join('')}</ul>${cashTable([['옮겨 갈 집 가격', buy], ['+ 취득세 본세', acq.tax], ['− 주담대 최대', -loan], [`− 지금 집 판 돈 (${eokStr(MY.sell)} − 남은 대출 ${DEBT[MY.debt]})`, -net]], need)}`;
+}
+
+// 한 문장 요약 앞부분: 더 필요한 현금 또는 남는 돈
+const cashLine = need => need > 0 ? `현금이 약 <b>${money(need)}</b> 더 필요하고` : `약 <b>${money(-need)}</b>이 남고`;
+
+function cashTable(rows, need) {
+  return `<div class="deals" style="margin-top:8px"><table><tbody>
+    ${rows.map(([k, v]) => `<tr><td>${k}</td><td>${eokStr(Math.abs(v))}</td></tr>`).join('')}
+    <tr><th>= 추가로 필요한 현금</th><th>${need > 0 ? `<span class="up">${eokStr(need)}</span>` : `<span class="down">${eokStr(-need)} 남음</span>`}</th></tr>
+  </tbody></table></div>
+  <p class="muted" style="font-size:12px">빠진 것: 소득에 따른 DSR 한도(실제 대출은 더 적을 수 있음), 양도세 과세분, 중개보수·지방교육세·이사비. 계약 전 은행·세무사 확인이 필요합니다.</p>`;
+}
+
+// 초보자용 한 문장 요약 (CLAUDE.md 4장)
+function summaryLine() {
+  const L = V.ladders[C.group], i = L.findIndex(r => r[1] === C.address && r[0] === C.name);
+  const rank = i >= 0 ? `${esc(C.group)} ${L.length}개 단지 중 평당가 ${i + 1}위이고, ` : '';
+  if (!C.latest) return `이 단지는 ${rank}최근 1년 거래가 적어 지금 수준을 요약하기 어렵습니다.`;
+  const d = pct((C.latest[2] - 1) * 100), avg = C.scenarios.ratio5?.avg ?? C.scenarios.ratio3?.avg;
+  const nowTxt = d === 0 ? `${esc(C.group)} 평균과 비슷하게` : `${esc(C.group)} 평균보다 <b>${Math.abs(d)}% ${d > 0 ? '높게' : '낮게'}</b>`;
+  if (avg == null) return `이 단지는 ${rank}지금 ${nowTxt} 거래됩니다.`;
+  const u = pct((avg - 1) * 100), gap = d - u;
+  const usual = Math.abs(gap) < 2 ? '평소와 비슷한 수준입니다' : `평소(${u > 0 ? '+' : ''}${u}%)보다 ${gap > 0 ? '높은' : '낮은'} 편입니다`;
+  return `이 단지는 ${rank}지금 ${nowTxt} 거래되어 ${usual}.`;
+}
+
+function render() {
+  const s = C.scenarios;
+  document.getElementById('main').innerHTML = `
+    <div class="tiers">미리보기 등급: ${TIERS.map((t, i) => `<button aria-pressed="${i === tier}" onclick="tier=${i};render()">${t.label}</button>`).join('')}</div>
+    <div class="summary">${summaryLine()}</div>
+    ${ladderSection()}
+    ${section(1, '상승 시나리오 (조건부)', '예측이 아닙니다. "과거 패턴이 반복되면 이 정도"라는 계산이며, 각 숫자 아래에 근거를 적었습니다.',
+      `<div class="cards">
+        ${scenarioCard('전고점을 회복하면', s.peak, s.peak ? `${G.from}~${G.to} 분기 최고 ${won(s.peak.pp)}(${s.peak.quarter}) vs 최근 ${won(C.latest[1])}(${C.latest[0]})` : '')}
+        ${scenarioCard('최근 3년 평소 수준으로 돌아가면', s.ratio3, s.ratio3 ? `지금 ${vsText(C.latest[2], '지역 평균')} → 3년 평소에는 ${vsText(s.ratio3.avg, '지역 평균')}` : '')}
+        ${tier >= 2 ? scenarioCard(`같은 연식대 단지 수준이 되면`, s.peer, s.peer ? `준공 ±${M.peerYears}년 ${s.peer.count}개 단지 최근 12개월 중위 ${won(s.peer.pp)}. 세대수·역 거리는 아직 반영 전.` : '')
+                    : '<div class="card"><div class="k">같은 연식대 단지 수준이 되면</div><div class="v muted">🔒</div><div class="why">19,900원 리포트</div></div>'}
+      </div>`)}
+    ${ratioSection(1, 3)}
+    ${ratioSection(2, TIERS[2].years)}
+    ${s.peer ? section(2, '비교군 단지 목록', `조건 대비 계산에 쓴 준공 ±${M.peerYears}년 단지 ${s.peer.count}개 (최근 12개월 평당가 높은 순).`, `<p style="font-size:13px;line-height:1.8">${s.peer.names.map(esc).join(' · ')}</p>`) : ''}
+    ${switchSection()}
+    ${section(2, '지역별 규제·조건', '위에서 고른 옮겨 갈 단지 기준입니다. 단지를 바꾸면 이 표도 바뀝니다.', '<div id="costs"></div>')}
+    <p class="foot">국토교통부 아파트 매매 실거래가 ${G.from}~${G.to} · ${G.trades.toLocaleString()}건 (해제 ${G.cancelled}건·완전중복 ${G.dupes}건 제외) · 분기 거래 ${M.minQ}건 미만은 빈 분기 처리 · 평당가는 전용면적 기준 ·
+      지역 평균은 그 분기에 거래된 단지 구성에 따라 달라질 수 있습니다 · 투자 권유가 아닌 공개 실거래 기반 판단 자료입니다.</p>`;
+}
+
+if (!C) {
+  document.getElementById('main').innerHTML = '<section><h2>단지를 찾지 못했습니다</h2><p class="desc">지도에서 단지를 누른 뒤 "상대가치 리포트" 링크로 들어와 주세요. 분양권만 거래된 단지는 매매 실거래가 없어 이 리포트에 없습니다.</p></section>';
+} else {
+  document.title = `${C.name} 상대가치 리포트`;
+  document.getElementById('title').textContent = `${C.name} 상대가치 리포트`;
+  document.getElementById('sub').textContent = `${C.address} · 준공 ${C.builtYear || '-'} · ${G.from}~${G.to} 매매 ${C.tradeCount}건`;
+  render();
+}
+</script>
+</body>
+</html>

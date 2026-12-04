@@ -1,0 +1,250 @@
+{
+  "기준일": "2026-12-04",
+  "주의": "법령·대책은 자주 바뀐다. status: 공식 = 법령·정부 발표 원문 확인(2026-12-04 원문 대조) / 보도 = 복수 언론 보도로 확인, 원문 미확인 / 확인필요 = 출처끼리 다르거나 세부가 불명확. 화면에는 status를 함께 보여주고, 실제 계약 전 은행·세무사 확인을 안내한다. 매년 1월·7월(세법·대책 시즌)에 다시 확인할 것.",
+  "regions": {
+    "오산시": {
+      "규제지역": false,
+      "토허구역": false,
+      "수도권": true,
+      "status": "공식",
+      "note": "10·15(서울+경기 12곳)·6·30(동탄·기흥·구리) 공식 지정 목록에 없음",
+      "src": [
+        "korea_1015_zone",
+        "korea_0630"
+      ]
+    },
+    "화성시 동탄구": {
+      "규제지역": true,
+      "규제종류": "투기과열지구·조정대상지역",
+      "규제시작": "2026-07-01",
+      "토허구역": true,
+      "토허기간": "2026-07-05~2027-12-31",
+      "수도권": true,
+      "status": "공식",
+      "src": [
+        "molit_0630",
+        "korea_0630"
+      ]
+    },
+    "화성시 병점구": {
+      "규제지역": false,
+      "토허구역": false,
+      "수도권": true,
+      "status": "공식",
+      "note": "10·15(서울+경기 12곳)·6·30(동탄·기흥·구리) 공식 지정 목록에 없음",
+      "src": [
+        "korea_1015_zone",
+        "korea_0630"
+      ]
+    },
+    "화성시 효행구": {
+      "규제지역": false,
+      "토허구역": false,
+      "수도권": true,
+      "status": "공식",
+      "note": "10·15(서울+경기 12곳)·6·30(동탄·기흥·구리) 공식 지정 목록에 없음",
+      "src": [
+        "korea_1015_zone",
+        "korea_0630"
+      ]
+    },
+    "화성시 만세구": {
+      "규제지역": false,
+      "토허구역": false,
+      "수도권": true,
+      "status": "공식",
+      "note": "10·15(서울+경기 12곳)·6·30(동탄·기흥·구리) 공식 지정 목록에 없음",
+      "src": [
+        "korea_1015_zone",
+        "korea_0630"
+      ]
+    },
+    "수원시 영통구": {
+      "규제지역": true,
+      "규제종류": "투기과열지구·조정대상지역",
+      "규제시작": "2025-10-16",
+      "토허구역": true,
+      "토허기간": "2025-10-20~2026-12-31",
+      "수도권": true,
+      "status": "공식",
+      "src": [
+        "suwon_1021",
+        "korea_1015_zone"
+      ],
+      "토허만료임박": true,
+      "note": "아파트 토지거래허가 만료 2026-12-31. 2026-12-04 현재 연장·재지정 공고 확인 못 함 → 만료 전후 국토부 공고 재확인"
+    },
+    "수원시 장안구": {
+      "규제지역": true,
+      "규제종류": "투기과열지구·조정대상지역",
+      "규제시작": "2025-10-16",
+      "토허구역": true,
+      "토허기간": "2025-10-20~2026-12-31",
+      "수도권": true,
+      "status": "공식",
+      "src": [
+        "suwon_1021",
+        "korea_1015_zone"
+      ],
+      "토허만료임박": true,
+      "note": "아파트 토지거래허가 만료 2026-12-31. 2026-12-04 현재 연장·재지정 공고 확인 못 함 → 만료 전후 국토부 공고 재확인"
+    },
+    "수원시 팔달구": {
+      "규제지역": true,
+      "규제종류": "투기과열지구·조정대상지역",
+      "규제시작": "2025-10-16",
+      "토허구역": true,
+      "토허기간": "2025-10-20~2026-12-31",
+      "수도권": true,
+      "status": "공식",
+      "src": [
+        "suwon_1021",
+        "korea_1015_zone"
+      ],
+      "토허만료임박": true,
+      "note": "아파트 토지거래허가 만료 2026-12-31. 2026-12-04 현재 연장·재지정 공고 확인 못 함 → 만료 전후 국토부 공고 재확인"
+    },
+    "수원시 권선구": {
+      "규제지역": false,
+      "토허구역": false,
+      "수도권": true,
+      "status": "공식",
+      "note": "10·15(서울+경기 12곳)·6·30(동탄·기흥·구리) 공식 지정 목록에 없음",
+      "src": [
+        "korea_1015_zone",
+        "korea_0630"
+      ]
+    }
+  },
+  "loan": {
+    "ltv": {
+      "규제지역": 40,
+      "비규제지역": 70,
+      "status": "공식",
+      "desc": "무주택자·처분조건부 1주택자 주담대 LTV(%): 규제지역 40%(10·15에서 70→40), 비규제지역 70%. 규제지역 다주택자 추가 구입 주담대는 불가.",
+      "src": [
+        "korea_1015_loan",
+        "korea_0627"
+      ]
+    },
+    "cap": {
+      "구간": [
+        [
+          150000,
+          60000
+        ],
+        [
+          250000,
+          40000
+        ],
+        [
+          null,
+          20000
+        ]
+      ],
+      "적용": "수도권 또는 규제지역",
+      "status": "공식",
+      "src": [
+        "korea_1015_loan"
+      ],
+      "desc": "수도권·규제지역 주택구입 주담대 최대 금액: 시가 15억 이하 6억, 15억 초과~25억 4억, 25억 초과 2억 (비규제 수도권 포함). LTV로 계산한 금액과 이 상한 중 작은 값."
+    },
+    "dsr": {
+      "status": "공식",
+      "desc": "DSR 산정 때 스트레스 금리 하한 3%(수도권·규제지역 주담대). 소득에 따라 대출 가능액이 LTV 한도보다 작아질 수 있음 — 이 화면은 소득을 받지 않아 DSR은 계산하지 않음.",
+      "src": [
+        "korea_1015_loan"
+      ]
+    },
+    "movein": {
+      "status": "공식",
+      "desc": "수도권·규제지역 주담대로 산 집은 6개월 안 전입. 1주택자는 기존 집을 6개월 안에 처분(명의이전 증빙)하는 조건으로만 무주택자와 같은 LTV — 어기면 대출 즉시 회수, 3년간 주택 대출 제한.",
+      "src": [
+        "korea_0627",
+        "fsc_0627"
+      ],
+      "months": 6
+    }
+  },
+  "regulation": {
+    "toheo": {
+      "status": "보도",
+      "desc": "토지거래허가구역 아파트: 계약 전 허가 필요, 취득 후 2년 실거주 의무 → 전세 끼고 사기(갭투자) 불가.",
+      "src": [
+        "khan_1015",
+        "kbthink_1015"
+      ]
+    },
+    "presale": {
+      "status": "보도",
+      "desc": "투기과열지구: 분양권 전매 제한·청약 재당첨 제한.",
+      "src": [
+        "fnnews_0630"
+      ]
+    }
+  },
+  "tax": {
+    "temp2_cgt": {
+      "status": "공식",
+      "desc": "일시적 2주택 양도세·종부세 1주택 특례: 새 집 취득 후 3년 안에 종전 집 양도. 종전·신규 모두 조정대상지역이면 2년(2026-08-04 이후 신규 취득 + 2026-10-01 이후 양도분, 소득세법 시행령 제155조).",
+      "years": {
+        "기본": 3,
+        "둘다조정_2026_08_04이후": 2
+      },
+      "src": [
+        "korea_0929_tax",
+        "law_income_tax"
+      ]
+    },
+    "temp2_acq": {
+      "status": "공식",
+      "desc": "일시적 2주택 취득세: 이사·학업·취업 등 사유로 새 집을 사고 3년(두 집 모두 조정대상지역이면 2년, 지방세법 시행령 제28조의5 2026-09-30 개정) 안에 종전 집을 팔면 1주택 세율(1~3%). 기한을 넘기면 중과세율로 추징.",
+      "src": [
+        "law_local_tax_28_5"
+      ]
+    },
+    "one_house": {
+      "status": "공식",
+      "desc": "1세대 1주택 양도세 비과세: 2년 보유, 취득 당시 조정대상지역이면 2년 거주도 필요. 양도가 12억 초과분은 과세.",
+      "src": [
+        "law_income_tax"
+      ]
+    },
+    "acq_rate": {
+      "status": "공식",
+      "desc": "1주택(일시적 2주택 포함) 취득세 본세: 6억 이하 1%, 6~9억 (취득가(억)×2/3−3)%, 9억 초과 3%. 지방교육세·농특세 별도.",
+      "src": [
+        "law_local_tax"
+      ]
+    },
+    "heavy": {
+      "status": "공식",
+      "desc": "조정대상지역 다주택자 양도세 중과 유예는 2026-05-09 종료 → 일시적 2주택 기한을 넘기면 중과 대상이 될 수 있음.",
+      "src": [
+        "law_income_tax"
+      ]
+    }
+  },
+  "sources": {
+    "fnnews_0630": "https://www.fnnews.com/news/202606301825326945",
+    "taxtimes_0630": "https://www.taxtimes.co.kr/news/article.html?no=275763",
+    "suwon_1020": "https://news.suwon.go.kr/?p=13&viewMode=view&reqIdx=202510201716427857",
+    "suwon_1021": "https://www.suwon.go.kr/web/board/BD_board.view.do?bbsCd=1043&seq=20251021095720343",
+    "khan_1015": "https://www.khan.co.kr/article/202510152025005",
+    "kbthink_1015": "https://kbthink.com/loan-guide/1015-measures.html",
+    "jeonseinfo_ltv": "https://jeonseinfo.kr/2026-%EC%A3%BC%ED%83%9D%EB%8B%B4%EB%B3%B4%EB%8C%80%EC%B6%9C-ltv-dsr-%EA%B8%B0%EC%A4%80-%EC%B4%9D%EC%A0%95%EB%A6%AC/",
+    "newsway_0929": "https://www.newsway.co.kr/news/view?ud=2026092916484778598",
+    "pinpoint_temp2": "https://www.pinpointnews.co.kr/news/articleView.html?idxno=491089",
+    "esg_temp2_acq": "https://esgbusiness.kr/blog/temporary-two-home-acquisition-tax-2026/",
+    "law_income_tax": "https://law.go.kr/LSW/lsRvsRsnListP.do?chrClsCd=010102&lsId=003956",
+    "law_local_tax": "https://www.law.go.kr/법령/지방세법",
+    "molit_0630": "https://www.molit.go.kr/USR/NEWS/m_71/dtl.jsp?id=95092167",
+    "korea_0630": "https://www.korea.kr/news/policyNewsView.do?newsId=148967354",
+    "korea_1015_zone": "https://www.korea.kr/news/policyNewsView.do?newsId=148950973",
+    "korea_1015_loan": "https://www.korea.kr/news/policyNewsView.do?newsId=148950959",
+    "korea_0627": "https://www.korea.kr/news/policyNewsView.do?newsId=148945077",
+    "fsc_0627": "https://www.fsc.go.kr/no010101/84824",
+    "korea_0929_tax": "https://www.korea.kr/news/policyNewsView.do?newsId=148972735",
+    "law_local_tax_28_5": "https://www.law.go.kr/법령/지방세법시행령/제28조의5"
+  }
+}

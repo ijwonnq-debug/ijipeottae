@@ -1,0 +1,30 @@
+{
+  "source": "행정표준코드관리시스템 법정동 코드 앞 5자리. 촬영용 서울 시군구 스냅샷이며 다른 지역은 같은 구조로 추가한다.",
+  "regions": [
+    {"code":"11110","name":"서울특별시 종로구","district":"종로구","applyhome_code":"100","aliases":["서울 종로구","종로구","종로"]},
+    {"code":"11140","name":"서울특별시 중구","district":"중구","applyhome_code":"100","aliases":["서울 중구","중구"]},
+    {"code":"11170","name":"서울특별시 용산구","district":"용산구","applyhome_code":"100","aliases":["서울 용산구","용산구","용산"]},
+    {"code":"11200","name":"서울특별시 성동구","district":"성동구","applyhome_code":"100","aliases":["서울 성동구","성동구","성동"]},
+    {"code":"11215","name":"서울특별시 광진구","district":"광진구","applyhome_code":"100","aliases":["서울 광진구","광진구","광진"]},
+    {"code":"11230","name":"서울특별시 동대문구","district":"동대문구","applyhome_code":"100","aliases":["서울 동대문구","동대문구","동대문"]},
+    {"code":"11260","name":"서울특별시 중랑구","district":"중랑구","applyhome_code":"100","aliases":["서울 중랑구","중랑구","중랑"]},
+    {"code":"11290","name":"서울특별시 성북구","district":"성북구","applyhome_code":"100","aliases":["서울 성북구","성북구","성북"]},
+    {"code":"11305","name":"서울특별시 강북구","district":"강북구","applyhome_code":"100","aliases":["서울 강북구","강북구","강북"]},
+    {"code":"11320","name":"서울특별시 도봉구","district":"도봉구","applyhome_code":"100","aliases":["서울 도봉구","도봉구","도봉"]},
+    {"code":"11350","name":"서울특별시 노원구","district":"노원구","applyhome_code":"100","aliases":["서울 노원구","노원구","노원"]},
+    {"code":"11380","name":"서울특별시 은평구","district":"은평구","applyhome_code":"100","aliases":["서울 은평구","은평구","은평"]},
+    {"code":"11410","name":"서울특별시 서대문구","district":"서대문구","applyhome_code":"100","aliases":["서울 서대문구","서대문구","서대문"]},
+    {"code":"11440","name":"서울특별시 마포구","district":"마포구","applyhome_code":"100","aliases":["서울 마포구","마포구","마포"]},
+    {"code":"11470","name":"서울특별시 양천구","district":"양천구","applyhome_code":"100","aliases":["서울 양천구","양천구","양천"]},
+    {"code":"11500","name":"서울특별시 강서구","district":"강서구","applyhome_code":"100","aliases":["서울 강서구","강서구","강서"]},
+    {"code":"11530","name":"서울특별시 구로구","district":"구로구","applyhome_code":"100","aliases":["서울 구로구","구로구","구로"]},
+    {"code":"11545","name":"서울특별시 금천구","district":"금천구","applyhome_code":"100","aliases":["서울 금천구","금천구","금천"]},
+    {"code":"11560","name":"서울특별시 영등포구","district":"영등포구","applyhome_code":"100","aliases":["서울 영등포구","영등포구","영등포"]},
+    {"code":"11590","name":"서울특별시 동작구","district":"동작구","applyhome_code":"100","aliases":["서울 동작구","동작구","동작"]},
+    {"code":"11620","name":"서울특별시 관악구","district":"관악구","applyhome_code":"100","aliases":["서울 관악구","관악구","관악"]},
+    {"code":"11650","name":"서울특별시 서초구","district":"서초구","applyhome_code":"100","aliases":["서울 서초구","서초구","서초"]},
+    {"code":"11680","name":"서울특별시 강남구","district":"강남구","applyhome_code":"100","aliases":["서울 강남구","강남구","강남"]},
+    {"code":"11710","name":"서울특별시 송파구","district":"송파구","applyhome_code":"100","aliases":["서울 송파구","송파구","송파"]},
+    {"code":"11740","name":"서울특별시 강동구","district":"강동구","applyhome_code":"100","aliases":["서울 강동구","강동구","강동"]}
+  ]
+}

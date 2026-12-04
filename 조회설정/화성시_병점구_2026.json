@@ -1,0 +1,10 @@
+{
+ "region": "화성시 병점구",
+ "region_file": "regions_extra.json",
+ "start_month": "202601",
+ "end_month": "202612",
+ "services": [
+  "rtms_apt_trade",
+  "rtms_apt_rent"
+ ]
+}

@@ -1,0 +1,11 @@
+{
+  "region": "서울 송파구",
+  "region_file": "region_codes.json",
+  "start_month": "202604",
+  "end_month": "202606",
+  "services": [
+    "rtms_apt_trade",
+    "rtms_apt_rent",
+    "applyhome_distribution"
+  ]
+}
