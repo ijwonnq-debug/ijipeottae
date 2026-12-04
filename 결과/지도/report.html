@@ -136,13 +136,13 @@ function ratioSection(minTier, years) {
       s ? `지금 ${vsText(C.latest[2], '지역 평균')} → ${years}년 평소에는 ${vsText(s.avg, '지역 평균')} (분기 ${s.points}개 기준). 지역 전체 가격이 그대로일 때의 차이입니다.` : '')}</div>`);
 }
 
-// ── 갈아타기: 현재 단지 → 옮겨 갈 단지 ──
-// 접근 경로가 둘이다. ① 지금 사는 단지를 검색해 들어와 옮겨 갈 단지를 고름 ② 사려는 단지를 검색해 들어와 지금 사는 단지를 고름.
-// 그래서 이 리포트 단지(C)가 어느 쪽인지 사용자가 고르고, 두 칸 모두 바꿀 수 있게 한다. 주소에 ?as=to 를 붙이면 ②로 시작.
+// ── 갈아타기: 지금 집 → 옮겨 갈 단지 ──
+// 옮겨 갈 단지 = 검색해 들어온 이 리포트 단지(C)로 채워 둔다(바꿀 수 있음). 지금 집은 사용자가 먼저 종류를 고른다:
+// 오산·화성·수원 아파트(검색) / 다른 지역 집·아파트 아닌 집(시세 자료 없음 → 가격·규제 여부 직접) / 집 없음(무주택 계산).
 const GROUP_ORDER = Object.keys(M.groups);
 const PICK = V.complexes.filter(c => c === C || c.series.length >= 4)
   .sort((a, b) => GROUP_ORDER.indexOf(a.group) - GROUP_ORDER.indexOf(b.group) || a.name.localeCompare(b.name, 'ko'));
-const PAIR = { role: q.get('as') === 'to' ? 'to' : 'cur', cur: null, to: null };
+const PAIR = { home: null, cur: null, to: C, curAdj: null };  // home: 'list' | 'other' | 'none', curAdj: 다른 지역 집이 규제지역인지 'yes'|'no'|'unknown'
 const PY84_ = 84 / 3.3058;
 const est84 = c => Math.round((c.latest || c.series[c.series.length - 1])[1] * PY84_ / 1000) * 1000;  // 최근 분기 평당가로 어림한 84㎡ 가격(만원)
 // 옮겨 갈 단지에는 분양권 거래 단지와 분양 전(공고만 있는) 단지도 넣는다. 매매 추이가 없어 가격 차이만 비교한다.
@@ -160,12 +160,18 @@ const item = c => ({ ref: c, label: c.name, group: c.group, tag: c === C ? '★ 
 const byGroup = (a, b) => GROUP_ORDER.indexOf(a.group) - GROUP_ORDER.indexOf(b.group) || (a.ref.kind ? 1 : 0) - (b.ref.kind ? 1 : 0) || a.label.localeCompare(b.label, 'ko');
 const CUR_ITEMS = PICK.map(item).sort(byGroup);
 const TO_ITEMS = [...PICK, ...EXTRA].map(item).sort(byGroup);
-function setRole(r) {
-  PAIR.role = r;
-  const other = PICK.find(c => c !== C && c.group === C.group) || PICK.find(c => c !== C);
-  [PAIR.cur, PAIR.to] = r === 'cur' ? [C, other] : [other, C];
+const HOME = [['list', '오산·화성·수원 아파트'], ['other', '다른 지역 집 · 아파트 아닌 집'], ['none', '집이 없어요 (무주택·전월세)']];
+function setHome(v) {
+  PAIR.home = v;
+  if (v === 'none') MY.houses = '0'; else if (MY.houses === '0') MY.houses = null;  // 집이 있다고 골랐으면 '무주택' 답은 지운다
   drawSwitch();
 }
+// 지금 집의 지역 조건. 목록 단지는 규칙표, 다른 지역 집은 사용자가 고른 규제 여부, 무주택은 없음.
+function fromReg() {
+  if (PAIR.home === 'list') return R.regions[PAIR.cur.group];
+  return { 규제지역: PAIR.curAdj === 'yes', 토허구역: false, manual: PAIR.home === 'other', none: PAIR.home === 'none' };
+}
+const homeName = () => PAIR.home === 'list' ? `${esc(PAIR.cur.name)} (${esc(PAIR.cur.group)})` : PAIR.home === 'other' ? '다른 지역·아파트 아닌 집' : '없음 (무주택)';
 // 받침에 따라 은/는
 const eunNeun = w => { const ch = w.charCodeAt(w.length - 1); return ch >= 0xAC00 && ch <= 0xD7A3 ? ((ch - 0xAC00) % 28 ? '은' : '는') : '은(는)'; };
 console.assert(eunNeun('캐슬') === '은' && eunNeun('자이') === '는' && eunNeun('SK') === '은(는)', 'eunNeun');
@@ -191,28 +197,40 @@ function pairHtml(A, B) {
     `<p class="desc">현재 단지 평당가가 옮겨 갈 단지보다 몇 % 높게(+)·낮게(−) 거래됐는지입니다. 선이 빨간 점선(평소)보다 위면, 지금 집을 팔아 옮겨 갈 집을 사기가 평소보다 수월한 때입니다. 과거 패턴 기준이며 앞으로를 뜻하지 않습니다.</p>`;
 }
 
+function pairBody() {
+  if (!PAIR.home) return '<p class="muted">먼저 위에서 지금 사는 집을 골라 주세요.</p>';
+  if (PAIR.home === 'none') return '<p class="desc">팔 집이 없으니 타이밍 비교 대신, 아래 <b>필수 확인 사항</b>에서 무주택 기준 대출·취득세·필요한 현금을 보여드려요.</p>';
+  if (PAIR.home === 'other') return `<p class="desc">이 집은 앱에 실거래 추이가 없어 타이밍 그래프는 그릴 수 없어요. 아래 <b>필수 확인 사항</b>에서 지금 집 팔 가격을 직접 맞추면 필요한 현금을 계산합니다. 빌라·단독은 물론 주거용 오피스텔도 세금에서 주택 수에 들어갈 수 있어요.</p>`;
+  if (!PAIR.cur) return '<p class="muted">지금 사는 단지를 검색해 고르면, 두 단지 가격 차이가 평소보다 지금 유리한지 보여드려요.</p>';
+  return pairHtml(PAIR.cur, PAIR.to);
+}
+
 function drawSwitch() {
   const box = document.getElementById('switch'); if (!box) return;
-  const roleBtn = (r, label) => `<button type="button" aria-pressed="${PAIR.role === r}" onclick="setRole('${r}')">${label}</button>`;
+  const btn = (on, js, label) => `<button type="button" aria-pressed="${on}" onclick="${js}">${label}</button>`;
   box.innerHTML = `
-    <div class="q"><div class="qt">${esc(C.name)}${eunNeun(C.name)} 나에게 어떤 단지인가요?</div>
-      <div class="qw">지금 살고 있는 집인지, 사려고 알아보는 집인지에 따라 비교 방향이 바뀝니다. 나머지 단지는 아래에서 고르세요.</div>
-      <div class="chips">${roleBtn('cur', '지금 사는 단지')}${roleBtn('to', '옮겨 갈 단지')}</div></div>
+    <div class="q"><div class="qt">지금 사는 집은 어떤 집인가요?</div>
+      <div class="qw">옮겨 갈 단지는 검색하신 <b>${esc(C.name)}</b>로 넣어 두었어요. 지금 집에 따라 비교할 수 있는 내용이 달라집니다.</div>
+      <div class="chips">${HOME.map(([v, l]) => btn(PAIR.home === v, `setHome('${v}')`, l)).join('')}</div></div>
+    ${PAIR.home === 'other' ? `<div class="q"><div class="qt">지금 집이 있는 곳이 규제지역(조정대상지역)인가요?</div>
+      <div class="qw">두 집이 모두 규제지역이면 지금 집을 팔아야 하는 세금 기한이 3년에서 2년으로 줄어듭니다. 모르면 비규제로 계산하고 표시해 둘게요.</div>
+      <div class="chips">${[['yes', '예'], ['no', '아니요'], ['unknown', '모르겠어요']].map(([v, l]) => btn(PAIR.curAdj === v, `PAIR.curAdj='${v}';drawSwitch()`, l)).join('')}</div></div>` : ''}
     <div class="pairsel">
-      <label><span>현재 단지 (팔 집)</span><div id="pickCur"></div></label>
+      ${PAIR.home === 'list' ? '<label><span>지금 사는 단지 (팔 집)</span><div id="pickCur"></div></label>' : ''}
       <label><span>옮겨 갈 단지 (살 집)</span><div id="pickTo"></div></label>
     </div>
     <p class="muted" style="font-size:12px;margin:4px 0 0">칸을 누르고 단지 이름이나 동 이름을 치면 바로 찾아집니다(초성 'ㄷㅌ'도 됨). 옮겨 갈 단지에는 <b>분양권</b>·<b>분양 전</b> 단지도 있습니다.</p>
-    <div id="pair" style="margin-top:12px">${pairHtml(PAIR.cur, PAIR.to)}</div>`;
-  combo(box.querySelector('#pickCur'), { items: CUR_ITEMS, value: CUR_ITEMS.find(i => i.ref === PAIR.cur), onPick: it => { PAIR.cur = it.ref; drawSwitch(); } });
-  combo(box.querySelector('#pickTo'), { items: TO_ITEMS, value: TO_ITEMS.find(i => i.ref === PAIR.to), onPick: it => { PAIR.to = it.ref; drawSwitch(); } });
+    <div id="pair" style="margin-top:12px">${pairBody()}</div>`;
+  if (PAIR.home === 'list') combo(box.querySelector('#pickCur'), { items: CUR_ITEMS, value: CUR_ITEMS.find(i => i.ref === PAIR.cur) || null, placeholder: '지금 사는 단지 이름 검색',
+    onPick: it => { PAIR.cur = it.ref; MY.priceTouched = false; drawSwitch(); } });
+  combo(box.querySelector('#pickTo'), { items: TO_ITEMS, value: TO_ITEMS.find(i => i.ref === PAIR.to), onPick: it => { PAIR.to = it.ref; MY.priceTouched = false; drawSwitch(); } });
   drawCosts();
 }
 
 function switchSection() {
-  setTimeout(() => { if (!PAIR.cur) setRole(PAIR.role); else drawSwitch(); });
-  return section(2, '갈아타기 타이밍 · 현재 단지 → 옮겨 갈 단지',
-    '지금 사는 집을 팔고 다른 단지를 사려는 분을 위한 비교입니다. 두 단지 평당가 차이가 평소보다 지금 유리한지 봅니다.',
+  setTimeout(drawSwitch);
+  return section(2, '갈아타기 타이밍 · 지금 집 → 옮겨 갈 단지',
+    '지금 사는 집을 팔고 다른 단지를 사려는 분을 위한 비교입니다. 두 단지 평당가 차이가 평소보다 지금 유리한지, 옮기려면 현금이 얼마나 필요한지 봅니다.',
     '<div id="switch"></div>');
 }
 
@@ -253,21 +271,24 @@ function stepper(key, title) {
 }
 
 function drawCosts() {
-  const box = document.getElementById('costs'); if (!box || !R || !PAIR.cur) return;
-  const A = PAIR.cur, T = PAIR.to, from = R.regions[A.group], to = R.regions[T.group];
+  const box = document.getElementById('costs'); if (!box || !R) return;
+  if (!PAIR.home || (PAIR.home === 'list' && !PAIR.cur) || (PAIR.home === 'other' && !PAIR.curAdj)) {
+    box.innerHTML = '<p class="muted">위에서 지금 집을 고르면 지역 조건과 필요한 현금 계산이 나옵니다.</p>'; return;
+  }
+  const A = PAIR.cur, T = PAIR.to, from = fromReg(), to = R.regions[T.group];
   const ppNow = c => (c.latest || c.series[c.series.length - 1])[1];
   if (!MY.priceTouched || MY.sell === null) {  // 사용자가 가격을 안 건드렸으면 단지가 바뀔 때 추정가로 다시 맞춘다
-    MY.sell = Math.round(ppNow(A) * PY84 / 1000) * 1000;
     MY.buy = T.kind ? T.est.price : Math.round(ppNow(T) * PY84 / 1000) * 1000;
+    MY.sell = PAIR.home === 'list' ? Math.round(ppNow(A) * PY84 / 1000) * 1000 : MY.buy;  // 다른 지역 집은 시세 자료가 없어 살 집 가격에서 시작
   }
   const bothAdj = from.규제지역 && to.규제지역;
   const years = bothAdj ? R.tax.temp2_cgt.years.둘다조정_2026_08_04이후 : R.tax.temp2_cgt.years.기본;
-  const row = (k, a, b) => `<tr><th>${k}</th><td data-l="현재 단지">${a}</td><td data-l="옮겨 갈 단지">${b}</td></tr>`;
-  const regText = r => r.규제지역 ? `<b class="up">규제지역</b><br><span class="muted">${esc(r.규제종류)} · ${esc(r.규제시작)}~</span>` : '비규제지역';
-  const toheoText = r => r.토허구역 ? `<b class="up">토지거래허가구역</b><br><span class="muted">${esc(r.토허기간)} · 2년 실거주, 갭투자 불가${r.토허만료임박 ? '<br>⚠ 곧 만료 · 연장 여부 미발표' : ''}</span>` : '해당 없음';
+  const row = (k, a, b) => `<tr><th>${k}</th><td data-l="지금 집">${from.none ? '<span class="muted">해당 없음</span>' : a}</td><td data-l="옮겨 갈 단지">${b}</td></tr>`;
+  const regText = r => r.manual ? `${{ yes: '<b class="up">규제지역</b>', no: '비규제지역', unknown: '모름' }[PAIR.curAdj]}<br><span class="muted">직접 고름${PAIR.curAdj === 'unknown' ? ' · 비규제로 계산' : ''}</span>` : r.규제지역 ? `<b class="up">규제지역</b><br><span class="muted">${esc(r.규제종류)} · ${esc(r.규제시작)}~</span>` : '비규제지역';
+  const toheoText = r => r.manual ? '<span class="muted">직접 확인</span>' : r.토허구역 ? `<b class="up">토지거래허가구역</b><br><span class="muted">${esc(r.토허기간)} · 2년 실거주, 갭투자 불가${r.토허만료임박 ? '<br>⚠ 곧 만료 · 연장 여부 미발표' : ''}</span>` : '해당 없음';
   box.innerHTML = `
     <div class="deals"><table class="stack">
-      <thead><tr><th></th><th>현재 단지 · ${esc(A.name)} (${esc(A.group)})</th><th>옮겨 갈 단지 · ${esc(T.name)} (${esc(T.group)})</th></tr></thead>
+      <thead><tr><th></th><th>지금 집 · ${homeName()}</th><th>옮겨 갈 단지 · ${esc(T.name)} (${esc(T.group)})</th></tr></thead>
       <tbody>
         ${row('규제지역', regText(from), regText(to))}
         ${row('토지거래허가', toheoText(from), toheoText(to))}
@@ -287,21 +308,21 @@ function drawCosts() {
 
 function drawMyCase() {
   const box = document.getElementById('mycase'); if (!box) return;
-  const A = PAIR.cur, T = PAIR.to, from = R.regions[A.group], to = R.regions[T.group];
+  const T = PAIR.to, from = fromReg(), to = R.regions[T.group];
   const owner = MY.houses === '1';
   const needLive = owner && (MY.adj === 'yes' || MY.adj === 'unknown');
-  const keys = ['houses', ...(owner ? ['hold2', 'adj', ...(needLive ? ['live2'] : []), 'debt', 'order'] : [])];
+  const keys = [...(from.none ? [] : ['houses']), ...(owner ? ['hold2', 'adj', ...(needLive ? ['live2'] : []), 'debt', 'order'] : [])];
   const done = keys.filter(k => MY[k] !== null).length;
   const form = `
     <div class="why-box"><b>왜 내 조건이 필요한가요?</b><br>
       같은 집을 사도 <b>지금 집이 몇 채인지, 얼마나 보유·거주했는지, 대출이 얼마 남았는지, 어떤 순서로 사고파는지</b>에 따라
       대출 한도·처분 기한·양도세 비과세 여부가 완전히 달라집니다. 지역 공통 표만 보고 계획하면 "대출이 안 나온다", "세금이 나온다"를 계약 뒤에 알게 될 수 있어요.
       모두 <b>버튼만 눌러</b> 고르면 되고, 고른 내용은 이 화면 밖으로 보내지 않습니다.</div>
-    ${chips('houses', [['0', '없음 (무주택)'], ['1', '1채 (현재 단지)'], ['2+', '2채 이상']], '1. 지금 가진 집은 몇 채인가요?', '집 수에 따라 대출 가능 여부와 세율이 달라집니다. 분양권·입주권도 1채로 셉니다.')}
+    ${from.none ? '' : chips('houses', [['1', '1채 (지금 집)'], ['2+', '2채 이상']], '1. 지금 가진 집은 몇 채인가요?', '집 수에 따라 대출 가능 여부와 세율이 달라집니다. 분양권·입주권, 주거용 오피스텔도 1채로 셀 수 있습니다.')}
     ${owner ? `
       ${chips('hold2', [['n', '2년 미만'], ['y', '2년 이상']], '2. 지금 집을 가진 지 얼마나 됐나요?', '1주택 양도세 비과세는 2년 이상 보유가 기본 조건입니다. 등기부 등본의 소유권 이전 날짜 기준.')}
       ${chips('adj', [['yes', '예'], ['no', '아니요'], ['unknown', '모르겠어요']], '3. 지금 집을 살 때, 그 지역이 조정대상지역이었나요?',
-        `취득 당시 조정대상지역이었다면 비과세에 <b>2년 거주</b>도 필요합니다. 지금 ${esc(A.group)}은 ${from.규제지역 ? `${esc(from.규제시작)}부터 규제지역` : '비규제지역'}이지만, 과거 지정 이력은 따로 확인해야 합니다(경기 많은 지역이 2020~2022년에 조정대상지역이었습니다).`)}
+        `취득 당시 조정대상지역이었다면 비과세에 <b>2년 거주</b>도 필요합니다. ${from.manual ? '지금 집 지역의' : `지금 ${esc(PAIR.cur.group)}은 ${from.규제지역 ? `${esc(from.규제시작)}부터 규제지역` : '비규제지역'}이지만,`} 과거 지정 이력은 따로 확인해야 합니다(경기 많은 지역이 2020~2022년에 조정대상지역이었습니다).`)}
       ${needLive ? chips('live2', [['n', '2년 미만'], ['y', '2년 이상']], '4. 지금 집에 실제로 산 기간은요?', '주민등록 전입 기간 기준입니다.') : ''}
       ${chips('debt', Object.entries(DEBT).map(([v, l]) => [Number(v), l]), `${needLive ? 5 : 4}. 지금 집에 남은 주택담보대출은요?`, '집을 팔면 이 대출부터 갚아야 해서, 새 집에 쓸 수 있는 돈이 줄어듭니다. 구간 대표값으로 계산합니다.')}
       ${chips('order', [['sellFirst', '먼저 팔고 산다'], ['buyFirst', '먼저 사고 나중에 판다']], `${needLive ? 6 : 5}. 어떤 순서로 하실 건가요?`, '먼저 사면 잠시 2주택이 되어, 대출은 6개월·세금은 2~3년 안에 지금 집을 팔아야 합니다.')}
@@ -407,7 +428,7 @@ function render() {
     ${ratioSection(2, TIERS[2].years)}
     ${s.peer ? section(2, '비교군 단지 목록', `조건 대비 계산에 쓴 준공 ±${M.peerYears}년 단지 ${s.peer.count}개 (최근 12개월 평당가 높은 순).`, `<p style="font-size:13px;line-height:1.8">${s.peer.names.map(esc).join(' · ')}</p>`) : ''}
     ${switchSection()}
-    ${section(2, '지역별 규제·조건', '위에서 고른 현재 단지와 옮겨 갈 단지 기준입니다. 단지를 바꾸면 이 표도 바뀝니다.', '<div id="costs"></div>')}
+    ${section(2, '지역별 규제·조건', '위에서 고른 지금 집과 옮겨 갈 단지 기준입니다. 고른 내용을 바꾸면 이 표도 바뀝니다.', '<div id="costs"></div>')}
     <p class="foot">국토교통부 아파트 매매 실거래가 ${G.from}~${G.to} · ${G.trades.toLocaleString()}건 (해제 ${G.cancelled}건·완전중복 ${G.dupes}건 제외) · 분기 거래 ${M.minQ}건 미만은 빈 분기 처리 · 평당가는 전용면적 기준 ·
       지역 평균은 그 분기에 거래된 단지 구성에 따라 달라질 수 있습니다 · 투자 권유가 아닌 공개 실거래 기반 판단 자료입니다.</p>`;
 }
