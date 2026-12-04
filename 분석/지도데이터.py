@@ -41,12 +41,20 @@ def recent_rows(deals: list[dict], since: str, with_kind: bool = False) -> list[
     return sorted(rows, key=lambda r: r["date"], reverse=True)
 
 
+ODD = 0.2  # 같은 평형 중간 가격보다 20% 넘게 싸거나 비싼 거래 = 이상거래(가족 간·급매·특수 층 등). 화면의 느낌표 기준과 같다.
+
+
 def area_stats(deals: list[dict]) -> list[list]:
-    """평형별 [전용㎡(소수 버림, 예: 84.98 → 84), 거래 건수, 평균가(만원)], 큰 평형부터. 조회 기간(최근 1년) 거래 기준."""
+    """평형별 [전용㎡(소수 버림, 예: 84.98 → 84), 거래 건수, 평균가(만원, 이상거래 뺌), 뺀 건수], 큰 평형부터. 조회 기간(최근 1년) 거래 기준."""
     by: dict[int, list[int]] = {}
     for d in deals:
         by.setdefault(int(float(d["excluUseAr"])), []).append(int(d["dealAmount"].replace(",", "")))
-    return [[a, len(v), round(sum(v) / len(v))] for a, v in sorted(by.items(), reverse=True)]
+    out = []
+    for a, v in sorted(by.items(), reverse=True):
+        mid = statistics.median(v)
+        kept = [x for x in v if abs(x / mid - 1) <= ODD] or v  # 둘뿐이고 둘 다 멀면 그냥 다 쓴다
+        out.append([a, len(v), round(sum(kept) / len(kept)), len(v) - len(kept)])
+    return out
 
 
 def fill_households(complexes: list[dict], info: dict) -> int:
@@ -133,7 +141,8 @@ def build(out_dir: Path, prefix: str, group: str, presale_keywords: list[str]) -
     assert fill_households(t, {"A": {"addr": "경기도 오산시 원동 830 푸르지오", "name": "푸르지오", "households": 1000},
                                "B": {"addr": "경기도 오산시 오산동 11-1 오산 센트럴푸르지오", "name": "오산 센트럴푸르지오", "households": 920}}) == 2
     assert t[0]["households"] == 1000 and "households" not in t[1] and t[2]["households"] == 920
-    assert area_stats([{"excluUseAr": "84.98", "dealAmount": "50,000"}, {"excluUseAr": "84.6", "dealAmount": "60,000"}, {"excluUseAr": "59.9", "dealAmount": "40,000"}]) == [[84, 2, 55000], [59, 1, 40000]]
+    assert area_stats([{"excluUseAr": "84.98", "dealAmount": "50,000"}, {"excluUseAr": "84.6", "dealAmount": "60,000"}, {"excluUseAr": "59.9", "dealAmount": "40,000"}]) == [[84, 2, 55000, 0], [59, 1, 40000, 0]]
+    assert area_stats([{"excluUseAr": "84", "dealAmount": x} for x in ("50,000", "52,000", "51,000", "30,000")]) == [[84, 4, 51000, 1]]  # 3억 직거래는 평균에서 뺌
     assert complexes and all(c["address"].strip() and c["group"] == group for c in complexes)
     return complexes, {"period": f"{manifest['period'][0]}~{manifest['period'][-1]}", "recentFrom": since, "recentTo": last,
                        "generatedAt": manifest["generated_at"][:10]}

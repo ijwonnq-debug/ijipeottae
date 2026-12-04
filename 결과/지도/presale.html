@@ -23,6 +23,7 @@
   .item{border:1px solid #ece6db;border-radius:12px;padding:12px;cursor:pointer;background:#fff;text-align:left;font:inherit}
   .item[aria-pressed=true]{border-color:#2e5aac;box-shadow:0 0 0 2px #2e5aac inset}
   .item.up{cursor:default;background:#fbfaf7}
+  .item.up[aria-current]{border-color:#f5b82e;box-shadow:0 0 0 2px #f5b82e inset;background:#fff4d6}
   .item .g{font-size:11px;color:#6e665b}.item .n{font-weight:700;margin:2px 0 6px}.item .p{font-size:13px}
   .tier{font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;margin-left:6px;vertical-align:middle}
   .t0{background:#fff1cc;color:#2e5aac}.t1{background:#e6eefc;color:#2a56a6}.t2{background:#fde7dc;color:#b4481c}
@@ -48,7 +49,7 @@
   <h1>분양권 프리미엄 추적</h1>
   <p id="sub"></p>
 </header>
-<script src="brand.js?v=20261204d"></script>
+<script src="brand.js?v=20261204e"></script>
 <main id="main"></main>
 
 <script src="presale.js?v=20261204k"></script>
@@ -70,6 +71,7 @@ let tier = Number(q.get('tier') ?? 2);
 let group = pickGroup(q.get('group'), GROUPS, '전체');
 let sel = P.complexes.find(c => [c.name, ...c.aliases].some(n => norm(n) === norm(q.get('name')))) || null;
 if (sel && !q.get('group')) group = '전체';
+const selUp = sel ? null : UP.find(u => norm(u.name) === norm(q.get('name'))) || null;  // 인트로에서 '분양중' 단지를 고른 경우
 
 // 대표 평형 = 최근 3개월 거래가 가장 많은 평형(같으면 전체 거래 많은 쪽) → 요약 숫자가 표본 있는 평형에서 나오게
 const mainType = c => [...c.types].sort((a, b) => b.recentN - a.recentN || b.count - a.count)[0];
@@ -108,7 +110,7 @@ function detail(c) {
 
 function upCard(u) {
   const d = u.noticeDate.slice(2).replace(/-/g, '.');
-  return `<div class="item up"><div class="g">${esc(u.group)} · 공고 ${esc(d)} · ${Number(u.households || 0).toLocaleString()}세대</div><div class="n">${esc(u.name)}</div>
+  return `<div class="item up"${u === selUp ? ' id="pickedUp" aria-current="true"' : ''}><div class="g">${esc(u.group)} · 공고 ${esc(d)} · ${Number(u.households || 0).toLocaleString()}세대</div><div class="n">${esc(u.name)}</div>
     <div class="p">${u.types.slice(0, 3).map(([a, v]) => `전용 ${a}㎡ <b>${eok(v)}</b>`).join('<br>')}${u.types.length > 3 ? `<br><span class="muted">외 ${u.types.length - 3}개 평형</span>` : ''}</div></div>`;
 }
 
@@ -132,8 +134,9 @@ function render() {
       프리미엄은 과거 거래 기록이며 앞으로의 가격을 뜻하지 않습니다 · 투자 권유가 아닌 공개 실거래 기반 판단 자료입니다.</p>`;
 }
 
-document.getElementById('sub').innerHTML = `${Object.entries(M.groups).map(([g, v]) => v.complexes ? `${esc(g)} ${v.complexes}` : '').filter(Boolean).join(' · ')} · 단지 ${P.complexes.length}개 · <a href="index.html">← 지도</a>`;
+document.getElementById('sub').innerHTML = `${Object.entries(M.groups).map(([g, v]) => v.complexes ? `${esc(g)} ${v.complexes}` : '').filter(Boolean).join(' · ')} · 단지 ${P.complexes.length}개 · <a href="map.html">← 지도</a>`;
 render();
+if (selUp) document.getElementById('pickedUp').scrollIntoView({ block: 'center' });
 </script>
 </body>
 </html>
