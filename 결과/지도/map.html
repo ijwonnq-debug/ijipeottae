@@ -50,9 +50,6 @@
   .lrow.b0{background:#fde7a8}.lrow.b1{background:#fff3d1}.lrow.b3{background:#fbf1ea}.lrow.b4{background:#f8e5dc}
   .sc-basis{font-size:12px;color:#6e665b;margin:-4px 0 8px}
   .sc-note{font-size:11px;color:#958d80;line-height:1.5;margin:8px 0 0}
-  .sc{display:inline-block;font-size:11px;font-weight:700;padding:1px 6px;border-radius:999px;background:#fff1cc;color:#2e5aac}
-  .odd{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;background:#c2410c;color:#fff;font-size:11px;font-weight:800;margin-left:3px;vertical-align:1px}
-  .odd-note{font-size:12px;color:#6e665b;margin:6px 0 0;line-height:1.5}
   .summary{background:#1e2b4a;color:#fff;border-radius:14px;padding:14px 16px;font-size:15px;line-height:1.6;margin-bottom:14px}
   .report{display:block;min-height:44px;text-align:center;background:#1e2b4a;color:#fff;text-decoration:none;border-radius:10px;padding:10px;font-size:14px;font-weight:600;margin-bottom:8px}
   @media(max-width:800px){.wrap{grid-template-columns:1fr;grid-template-rows:55vh auto;height:auto}aside{border-left:0;border-top:1px solid #ece6db;padding:16px}
@@ -74,7 +71,7 @@
   </aside>
 </div>
 
-<script src="complexes.js?v=20261204f"></script><script src="score.js?v=20261204b"></script><script src="fmt.js?v=20261204i"></script><script src="combo.js?v=20261204b"></script><!-- 자료를 새로 만들면 v 값을 바꿔 브라우저 캐시를 피한다 -->
+<script src="complexes.js?v=20261204f"></script><script src="score.js?v=20261204b"></script><script src="fmt.js?v=20261204i"></script><script src="deals.js?v=20261204a"></script><script src="combo.js?v=20261204b"></script><!-- 자료를 새로 만들면 v 값을 바꿔 브라우저 캐시를 피한다 -->
 <script src="kakao_config.js"></script>
 <script>
 const panel = document.getElementById('panel');
@@ -113,14 +110,8 @@ function showGuide(reason) {
     키는 대화창이나 다른 파일에 붙여 넣지 마세요.</div>`;
 }
 
-// 이집어때 스코어: 점수 = 100 × 합리적 가격 ÷ 거래(사려는) 가격. 합리적 가격은 분석/이집어때점수.py가 계산(score.js).
+// 이집어때 스코어 점수 계산(scoreOf)·최근 거래 표(recentTable)는 deals.js
 const ym = m => `${+m.slice(4)}월`;  // '202610' → '10월'
-const scoreOf = (fair, price) => Math.round(100 * fair / price);
-console.assert(scoreOf(94100, 94100) === 100 && scoreOf(94100, 85500) === 110 && scoreOf(94100, 117600) === 80, 'scoreOf');
-function scoreTag(c, r) {
-  const fair = window.SCORE?.[c.address]?.areas[String(Math.floor(r.area))];
-  return fair ? ` <span class="sc">${scoreOf(fair, r.price * 1e4)}점</span>` : '';
-}
 function scoreBox(c, topArea) {
   const s = window.SCORE?.[c.address];
   if (!s) return '';
@@ -147,28 +138,6 @@ function scoreArea(btn) {
   box.querySelectorAll('.ladder').forEach(l => l.hidden = l.dataset.a !== btn.dataset.a);
 }
 
-// 이상거래: 같은 평형 100점 가격보다 20% 넘게 싸거나 비싼 거래(최근 거래의 약 1%). 가족 간·급매·특수 층 등일 수 있어 따로 표시.
-const ODD = 0.2;
-function oddOf(c, r) {
-  const fair = window.SCORE?.[c.address]?.areas[String(Math.floor(r.area))];
-  const d = fair ? r.price * 1e4 / fair - 1 : 0;
-  return Math.abs(d) > ODD ? Math.round(d * 100) : null;  // 시세 대비 % (음수 = 쌈)
-}
-console.assert(oddOf({ address: 'x' }, { area: 84, price: 1 }) === null, 'oddOf');
-function recentTable(c) {
-  const presale = c.type === '분양권';
-  const head = '<tr><th>계약일</th><th>면적·층</th><th>거래가</th></tr>';
-  let odd = 0;
-  const body = c.recent.map(r => {
-    const o = oddOf(c, r);
-    if (o != null) odd++;
-    const mark = o == null ? '' : ` <span class="odd" role="img" aria-label="이상거래: 시세보다 ${Math.abs(o)}% ${o < 0 ? '낮음' : '높음'}" title="시세보다 ${Math.abs(o)}% ${o < 0 ? '낮은' : '높은'} 거래">!</span>`;
-    return `<tr><td>${esc(String(r.date).slice(2))}${presale && r.kind === '입주권' ? ' <span class="tag">입주권</span>' : ''}</td><td>${Math.floor(r.area)}㎡ ${esc(r.floor)}층</td><td>${moneyEok(r.price)}${mark}${r.direct ? ' <span class="tag">직거래</span>' : ''}${o == null ? scoreTag(c, r) : ''}</td></tr>`;  // 이상거래엔 점수를 안 붙임(158점 같은 숫자가 좋은 가격처럼 보이지 않게)
-  }).join('');
-  return c.recent.length
-    ? `<div class="deals"><table><thead>${head}</thead><tbody>${body}</tbody></table></div>${odd ? `<p class="odd-note"><span class="odd" aria-hidden="true">!</span> 같은 평형 시세(100점 가격)보다 ${ODD * 100}% 넘게 싸거나 비싼 거래예요. 가족 간 거래·급매·특수한 층 등일 수 있어, 시세를 볼 때는 따로 떼어 보세요.</p>` : ''}`
-    : '<p class="muted">최근 3개월 동안 거래가 없습니다.</p>';
-}
 
 function showComplex(c) {
   const META_G = META.groups[c.group];

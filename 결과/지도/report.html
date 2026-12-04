@@ -74,7 +74,7 @@
 <script src="brand.js?v=20261204e"></script>
 <main id="main"></main>
 
-<script src="valuation.js?v=20261204c"></script><script src="rules.js?v=20261204e"></script><script src="chart.js?v=20261204h"></script><script src="fmt.js?v=20261204i"></script><script src="presale.js?v=20261204k"></script><script src="combo.js?v=20261204b"></script><!-- 자료를 새로 만들면 v 값을 바꿔 브라우저 캐시를 피한다 -->
+<script src="valuation.js?v=20261204c"></script><script src="rules.js?v=20261204e"></script><script src="chart.js?v=20261204h"></script><script src="fmt.js?v=20261204i"></script><script src="complexes.js?v=20261204f"></script><script src="score.js?v=20261204b"></script><script src="deals.js?v=20261204a"></script><script src="presale.js?v=20261204k"></script><script src="combo.js?v=20261204b"></script><!-- 자료를 새로 만들면 v 값을 바꿔 브라우저 캐시를 피한다 -->
 <script>
 // 상품 구조: 등급별로 보이는 섹션과 비율 추이 기간(년). 최종본에서 19,900 등급만 10년으로 늘린다.
 const TIERS = [
@@ -381,12 +381,21 @@ function summaryLine() {
   return `이 단지는 ${rank}지금 ${nowTxt} 거래되어 ${usual}.`;
 }
 
+// 최근 3개월 거래(지도 패널과 같은 표, 이상거래 ! 표시). 지도 단지 자료에서 주소·이름이 같은 단지를 찾는다.
+function dealsSection() {
+  const cx = window.COMPLEXES?.find(c => c.address === C.address && c.name === C.name);
+  if (!cx) return '';
+  const g = META.groups[cx.group];
+  return section(0, `최근 3개월 거래 · ${cx.recent.length}건`, `${esc(g.recentFrom)} ~ ${esc(g.recentTo)} 계약 · 점수는 그 가격에 샀다면 몇 점이었는지입니다.`, recentTable(cx));
+}
+
 function render() {
   const s = C.scenarios;
   document.getElementById('main').innerHTML = `
     <div class="tiers">미리보기 등급: ${TIERS.map((t, i) => `<button aria-pressed="${i === tier}" onclick="tier=${i};render()">${t.label}</button>`).join('')}</div>
     <div class="summary">${summaryLine()}</div>
     ${ladderSection()}
+    ${dealsSection()}
     ${section(1, '상승 시나리오 (조건부)', '예측이 아닙니다. "과거 패턴이 반복되면 이 정도"라는 계산이며, 각 숫자 아래에 근거를 적었습니다.',
       `<div class="cards">
         ${scenarioCard('전고점을 회복하면', s.peak, s.peak ? `${G.from}~${G.to} 분기 최고 ${won(s.peak.pp)}(${s.peak.quarter}) vs 최근 ${won(C.latest[1])}(${C.latest[0]})` : '')}
