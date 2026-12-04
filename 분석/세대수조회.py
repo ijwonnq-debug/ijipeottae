@@ -31,26 +31,29 @@ def key() -> str:
 
 def call(url: str, params: dict, k: str) -> dict:
     q = urllib.parse.urlencode({"serviceKey": k, "_type": "json", **params})
-    for attempt in range(3):
+    for attempt in range(6):
         try:
             with urllib.request.urlopen(f"{url}?{q}", timeout=30) as r:
                 res = json.loads(r.read().decode("utf-8"))
             err = res.get("OpenAPI_ServiceResponse", {}).get("cmmMsgHeader")  # 200인데 본문이 오류인 경우
             if not err:
                 return res
-            if attempt == 2:
+            if attempt < 5:
+                time.sleep(20)  # 공동주택 서버가 잠깐씩 끊긴다: 쉬었다 다시
+                continue
+            if attempt == 5:
                 sys.exit(f"공공데이터포털 오류({err.get('errMsg')}, 코드 {err.get('returnReasonCode')}). 잠시 뒤 다시 실행하세요. 받은 만큼은 저장돼 있습니다.")
         except urllib.error.HTTPError as e:
             body = e.read().decode("utf-8", "replace")
             if "SERVICE_KEY_IS_NOT_REGISTERED" in body:
                 sys.exit(f"이 키는 아직 {url.split('/')[-2]} 사용 승인이 반영되지 않았습니다. 승인 후(보통 1~2시간) 다시 실행하세요.")
-            if e.code == 429 and attempt < 2:  # 초당 호출 제한: 잠깐 쉬고 다시
+            if e.code == 429 and attempt < 5:  # 초당 호출 제한: 잠깐 쉬고 다시
                 time.sleep(5)
                 continue
-            if attempt == 2:
+            if attempt == 5:
                 raise RuntimeError(f"{url.split('/')[-1]} HTTP {e.code}: {body[:200].replace(k, '***')}") from None
         except (urllib.error.URLError, TimeoutError):
-            if attempt == 2:
+            if attempt == 5:
                 raise
         time.sleep(2)
     raise AssertionError("unreachable")
@@ -118,7 +121,8 @@ def main() -> None:
         saved[code] = {"name": info.get("kaptName") or listed[code].get("kaptName", ""),
                        "addr": info.get("kaptAddr", ""), "road": info.get("doroJuso", ""),
                        "households": count(info.get("kaptdaCnt")),
-                       "dongs": info.get("kaptDongCnt"), "saleType": info.get("codeSaleNm", "")}
+                       "dongs": info.get("kaptDongCnt"), "saleType": info.get("codeSaleNm", ""),
+                       "builder": info.get("kaptBcompany", ""), "useDate": info.get("kaptUsedate", "")}
         if i % 50 == 0:  # 중간 저장: 끊겨도 받은 만큼은 남는다
             OUT.parent.mkdir(parents=True, exist_ok=True)
             OUT.write_text(json.dumps(saved, ensure_ascii=False, indent=1), encoding="utf-8")

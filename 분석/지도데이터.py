@@ -57,9 +57,16 @@ def fill_households(complexes: list[dict], info: dict) -> int:
         for a, b in zip(toks, toks[1:]):
             if v["households"] and b[:1].isdigit():
                 by_addr[f"{a} {b}"] = max(by_addr.get(f"{a} {b}", 0), v["households"])  # 같은 지번 단지가 둘이면 큰 쪽
+    squash = lambda t: "".join(t.split())
+    by_name: dict[tuple, list[int]] = {}  # (시, 띄어쓰기 뺀 이름) → 세대수. 주소가 다르게 적힌 단지용(예: 실거래 부산동 830 ↔ 공동주택 오산동 11-1)
+    for v in info.values():
+        if v["households"]:
+            by_name.setdefault((v["addr"].split()[1], squash(v["name"])), []).append(v["households"])
     n = 0
     for c in complexes:
         hit = by_addr.get(" ".join(c["address"].split()[-2:]))
+        named = by_name.get((c["address"].split()[1], squash(c["name"])), [])
+        hit = hit or (named[0] if len(named) == 1 else None)  # 이름이 같은 단지가 둘 이상이면 넣지 않는다
         if hit:
             c["households"], n = hit, n + 1
     return n
@@ -122,8 +129,10 @@ def build(out_dir: Path, prefix: str, group: str, presale_keywords: list[str]) -
             "areas": area_stats([d for d in sale if deal_date(d) >= months_before(last, 12)]),  # 입주권 제외, 최근 1년
         })
 
-    t = [{"address": "경기도 오산시 원동 830"}, {"address": "경기도 오산시 원동 83"}]
-    assert fill_households(t, {"A": {"addr": "경기도 오산시 원동 830 푸르지오", "households": 1000}}) == 1 and t[0]["households"] == 1000 and "households" not in t[1]
+    t = [{"address": "경기도 오산시 원동 830", "name": "x"}, {"address": "경기도 오산시 원동 83", "name": "x"}, {"address": "경기도 오산시 부산동 830", "name": "오산센트럴푸르지오"}]
+    assert fill_households(t, {"A": {"addr": "경기도 오산시 원동 830 푸르지오", "name": "푸르지오", "households": 1000},
+                               "B": {"addr": "경기도 오산시 오산동 11-1 오산 센트럴푸르지오", "name": "오산 센트럴푸르지오", "households": 920}}) == 2
+    assert t[0]["households"] == 1000 and "households" not in t[1] and t[2]["households"] == 920
     assert area_stats([{"excluUseAr": "84.98", "dealAmount": "50,000"}, {"excluUseAr": "84.6", "dealAmount": "60,000"}, {"excluUseAr": "59.9", "dealAmount": "40,000"}]) == [[84, 2, 55000], [59, 1, 40000]]
     assert complexes and all(c["address"].strip() and c["group"] == group for c in complexes)
     return complexes, {"period": f"{manifest['period'][0]}~{manifest['period'][-1]}", "recentFrom": since, "recentTo": last,
