@@ -4,7 +4,7 @@
   "description": "최근 실거래와 주변 단지를 비교해 그 가격이 몇 점짜리인지 보여주는 아파트 판단 자료",
   "lang": "ko",
   "id": "./",
-  "start_url": "./index.html",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
