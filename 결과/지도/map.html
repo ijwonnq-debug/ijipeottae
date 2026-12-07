@@ -45,6 +45,7 @@
   .chips button{min-height:44px;min-width:64px;padding:0 12px;border-radius:999px;border:1px solid #ded7ca;background:#fff;font-size:15px;font-family:inherit;cursor:pointer}
   .chips button[aria-pressed=true]{background:#2e5aac;color:#fff;border-color:#2e5aac;font-weight:700}
   .chips button small{display:block;font-size:11px;font-weight:400;opacity:.75;margin-top:-2px}
+  .sc-sub{font-size:12px;font-weight:700;color:#6e665b;margin:4px 0 6px}
   .sc-line{margin:4px 0 8px;font-size:15px;line-height:1.5}
   .lrow{display:grid;grid-template-columns:5.6em 1fr;gap:0 8px;padding:7px 8px;border-radius:8px;font-size:14px}
   .lrow small{grid-column:2;color:#6e665b;font-size:12px}
@@ -75,7 +76,7 @@
   </aside>
 </div>
 
-<script src="complexes.js?v=20261204f"></script><script src="score.js?v=20261207a"></script><script src="fmt.js?v=20261204i"></script><script src="deals.js?v=20261207a"></script><script src="combo.js?v=20261204b"></script><!-- 자료를 새로 만들면 v 값을 바꿔 브라우저 캐시를 피한다 -->
+<script src="complexes.js?v=20261204f"></script><script src="score.js?v=20261207b"></script><script src="fmt.js?v=20261204i"></script><script src="deals.js?v=20261207a"></script><script src="combo.js?v=20261204b"></script><!-- 자료를 새로 만들면 v 값을 바꿔 브라우저 캐시를 피한다 -->
 <script src="kakao_config.js"></script>
 <script>
 const panel = document.getElementById('panel');
@@ -128,39 +129,51 @@ function prefBand() {
   try { return { high: '고층', low: '저층' }[JSON.parse(localStorage.getItem('profile'))?.floor] || '중층'; } catch { return '중층'; }
 }
 
+let SCORE_C = null;  // 지금 점수 칸이 보여 주는 단지 (평형·층·동 버튼이 다시 그릴 때 씀)
+const signedPct = v => `${v > 0 ? '+' : '−'}${Math.abs(v).toFixed(1).replace(/\.0$/, '')}%`;
+console.assert(signedPct(9.2) === '+9.2%' && signedPct(-7) === '−7%', 'signedPct');
+
+// 평형 a·층 구간 b·동 d로 100점 가격과 점수 구간을 그린다. 층은 생활권 공통 계수, 동은 단지 평균과 2% 넘게 다른 동만(score.js dongs).
+function ladderHtml(c, a, b, d) {
+  const s = SCORE[c.address], M = SCORE_META;
+  const ff = b ? floorFactorBand(c, b) : 1, dp = d ? s.dongs[d] : 0, f = s.areas[a] * ff * (1 + dp / 100), at = sc => money(f * 100 / sc);
+  const rows = [[`110점 이상`, `${at(110)} 이하`, M.bands[0][1]], [`100~109점`, `${at(110)} ~ ${at(100)}`, M.bands[1][1]],
+    [`90~99점`, `${at(100)} ~ ${at(90)}`, M.bands[2][1]], [`80~89점`, `${at(90)} ~ ${at(80)}`, M.bands[3][1]], [`80점 미만`, `${at(80)} 초과`, M.bands[4][1]]];
+  const ranges = s.top ? bandFloors(s.top) : {};
+  const who = `전용 ${a}㎡${d ? ` ${esc(d)}동` : ''}${b ? ` ${b}${b === '1층' ? '' : `(${ranges[b]})`}은` : '는'}`;  // 층 구간 이름은 모두 '층'으로 끝나 '은'
+  const diff = b && b !== '중층' ? Math.round((ff - 1) * 100) : 0;
+  return `<p class="sc-line">${who} <b>${money(f)}</b>에 사면 100점이에요. 이보다 싸게 사면 점수가 올라가요.</p>
+    ${b ? `<p class="sc-basis">층: ${b === '중층' ? `같은 생활권에서 중층은 층 기준값이에요.` : diff ? `${esc(c.group)}에서 ${b}은 중층보다 보통 ${Math.abs(diff)}% ${diff < 0 ? '낮게' : '높게'} 거래돼 반영했어요.` : `${esc(c.group)}에서 ${b}은 중층과 거의 같게 거래돼요.`}</p>` : ''}
+    ${d ? `<p class="sc-basis">동: ${esc(d)}동은 같은 평형·같은 층 기준으로 이 단지 평균보다 ${signedPct(dp).replace(/^[+−]/, '')} ${dp > 0 ? '높게' : '낮게'} 거래돼 반영했어요.</p>` : ''}
+    <p class="sc-basis">${s.n[a] ? `기준: 이 평형 ${ym(M.recentFrom)}~${ym(M.recentTo)} 거래 ${s.n[a]}건의 중간 가격 + 반경 ${M.radiusKm}km 주변 단지` : `${ym(M.recentFrom)}~${ym(M.recentTo)} 이 평형 거래가 없어 반경 ${M.radiusKm}km 주변 단지와 연식·평형으로 계산했어요`}</p>
+    ${rows.map((r, i) => `<div class="lrow b${i}"><b>${r[0]}</b><span>${r[1]}</span><small>${r[2]}</small></div>`).join('')}`;
+}
+
 function scoreBox(c, topArea) {
   const s = window.SCORE?.[c.address];
   if (!s) return '';
+  SCORE_C = c;
   const areas = Object.keys(s.areas).map(Number).sort((a, b) => b - a);
   const pick = areas.includes(topArea) ? topArea : areas[0];
   const M = SCORE_META, k = M.check;
   const ranges = s.top ? bandFloors(s.top) : null;
   const bands = ranges ? FLOOR_BANDS.filter(b => ranges[b] && M.floor?.[c.group]?.[b]) : [];
   const pickB = bands.includes(prefBand()) ? prefBand() : bands.includes('중층') ? '중층' : bands[0];
-  const ladder = (a, b) => {
-    const ff = b ? floorFactorBand(c, b) : 1, f = s.areas[a] * ff, at = sc => money(f * 100 / sc);
-    const rows = [[`110점 이상`, `${at(110)} 이하`, M.bands[0][1]], [`100~109점`, `${at(110)} ~ ${at(100)}`, M.bands[1][1]],
-      [`90~99점`, `${at(100)} ~ ${at(90)}`, M.bands[2][1]], [`80~89점`, `${at(90)} ~ ${at(80)}`, M.bands[3][1]], [`80점 미만`, `${at(80)} 초과`, M.bands[4][1]]];
-    const fl = b ? ` ${b}${b === '1층' ? '' : `(${ranges[b]})`}은` : '는';  // 층 구간 이름은 모두 '층'으로 끝나 '은'
-    const diff = b && b !== '중층' ? Math.round((ff - 1) * 100) : 0;
-    return `<div class="ladder" data-a="${a}" data-b="${b || ''}"${a === pick && b === pickB ? '' : ' hidden'}>
-      <p class="sc-line">전용 ${a}㎡${fl} <b>${money(f)}</b>에 사면 100점이에요. 이보다 싸게 사면 점수가 올라가요.</p>
-      ${b ? `<p class="sc-basis">${b === '중층' ? `같은 생활권에서 중층은 층 기준값이에요.` : diff ? `${esc(c.group)}에서 ${b}은 중층보다 보통 ${Math.abs(diff)}% ${diff < 0 ? '낮게' : '높게'} 거래돼 반영했어요.` : `${esc(c.group)}에서 ${b}은 중층과 거의 같게 거래돼요.`}</p>` : ''}
-      <p class="sc-basis">${s.n[a] ? `기준: 이 평형 ${ym(M.recentFrom)}~${ym(M.recentTo)} 거래 ${s.n[a]}건의 중간 가격 + 반경 ${M.radiusKm}km 주변 단지` : `${ym(M.recentFrom)}~${ym(M.recentTo)} 이 평형 거래가 없어 반경 ${M.radiusKm}km 주변 단지와 연식·평형으로 계산했어요`}</p>
-      ${rows.map((r, i) => `<div class="lrow b${i}"><b>${r[0]}</b><span>${r[1]}</span><small>${r[2]}</small></div>`).join('')}</div>`;
-  };
-  const chips = (kind, list, cur, label, text) => list.length > 1 ? `<div class="chips" role="group" aria-label="${label}">${list.map(v => `<button type="button" data-${kind}="${v}" aria-pressed="${v === cur}" onclick="scorePick(this,'${kind}')">${text(v)}</button>`).join('')}</div>` : '';
-  return `<div class="scorebox" data-a="${pick}" data-b="${pickB || ''}"><div class="sc-h">이집어때 스코어 · 얼마에 사면 합리적일까?</div>
-    ${chips('a', areas, pick, '평형 선택', a => `${a}㎡`)}
-    ${chips('b', bands, pickB, '층 선택', b => b === '1층' ? b : `${b}<small>${ranges[b]}</small>`)}
-    ${areas.map(a => (bands.length ? bands : [null]).map(b => ladder(a, b)).join('')).join('')}
-    <p class="sc-note">같은 평형의 최근 3개월 거래 가격을 중심으로, 반경 ${M.radiusKm}km 주변 단지와 연식·평형, 층(생활권 공통 층별 차이)을 함께 보고 계산한 참고 점수입니다. 지난 3개월 거래로 시험해 보니 실제 가격과 보통 ${k.errMedian}% 차이가 났고, 10건 중 ${Math.round(k.within10 / 10)}건은 10% 안이었습니다. 앞으로의 가격을 뜻하지 않으며, 향·뷰·수리 상태는 아직 반영하지 않았습니다.${s.top ? ` 층 구간은 이 단지에서 거래된 가장 높은 층(${s.top}층)을 최고층으로 보고 나눴습니다.` : ''}</p></div>`;
+  const dongs = Object.entries(s.dongs || {}).sort((x, y) => y[1] - x[1]);
+  const chips = (kind, list, cur, label, text) => `<div class="chips" role="group" aria-label="${label}">${list.map(v => `<button type="button" data-${kind}="${esc(v)}" aria-pressed="${v === cur}" onclick="scorePick(this,'${kind}')">${text(v)}</button>`).join('')}</div>`;
+  return `<div class="scorebox" data-a="${pick}" data-b="${pickB || ''}" data-d=""><div class="sc-h">이집어때 스코어 · 얼마에 사면 합리적일까?</div>
+    ${areas.length > 1 ? chips('a', areas, pick, '평형 선택', a => `${a}㎡`) : ''}
+    ${bands.length > 1 ? chips('b', bands, pickB, '층 선택', b => b === '1층' ? b : `${b}<small>${ranges[b]}</small>`) : ''}
+    ${dongs.length ? `<div class="sc-sub">이 단지에서 가격 차이가 뚜렷한 동</div>
+      ${chips('d', ['', ...dongs.map(x => x[0])], '', '동 선택', d => d ? `${esc(d)}동<small>${signedPct(s.dongs[d])}</small>` : '그 외 동<small>단지 평균</small>')}` : ''}
+    <div class="ladder">${ladderHtml(c, pick, pickB, '')}</div>
+    <p class="sc-note">같은 평형의 최근 3개월 거래 가격을 중심으로, 반경 ${M.radiusKm}km 주변 단지와 연식·평형, 층(생활권 공통 층별 차이)을 함께 보고 계산한 참고 점수입니다. 지난 3개월 거래로 시험해 보니 실제 가격과 보통 ${k.errMedian}% 차이가 났고, 10건 중 ${Math.round(k.within10 / 10)}건은 10% 안이었습니다. 앞으로의 가격을 뜻하지 않으며, 향·뷰·수리 상태는 아직 반영하지 않았습니다.${s.top ? ` 층 구간은 이 단지에서 거래된 가장 높은 층(${s.top}층)을 최고층으로 보고 나눴습니다.` : ''}${dongs.length ? ' 동은 2023년부터 거래에서 같은 평형·층끼리 비교해 단지 평균과 2% 넘게 다른 동만 보여 줘요. 동 차이의 이유(뷰·위치 등)는 따로 확인하지 않았어요.' : ''}</p></div>`;
 }
 function scorePick(btn, kind) {
   const box = btn.closest('.scorebox');
   box.dataset[kind] = btn.dataset[kind];
   box.querySelectorAll(`.chips button[data-${kind}]`).forEach(b => b.setAttribute('aria-pressed', b === btn));
-  box.querySelectorAll('.ladder').forEach(l => l.hidden = l.dataset.a !== box.dataset.a || l.dataset.b !== box.dataset.b);
+  box.querySelector('.ladder').innerHTML = ladderHtml(SCORE_C, Number(box.dataset.a), box.dataset.b, box.dataset.d);
 }
 
 

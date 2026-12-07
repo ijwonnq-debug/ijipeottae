@@ -11,6 +11,8 @@
    점수 = 100 × 합리적 가격 ÷ 사려는 가격.
 5. 층: 모든 거래 가격을 '중층이었다면' 가격으로 바꿔(÷ 층 구간 계수) 위 계산을 하고, 화면에서 사려는 층의 계수를 곱한다.
    층 구간 계수는 분석/층프리미엄.py가 만든 생활권 공통값(결과/층프리미엄/층프리미엄.json, 이 스크립트보다 먼저 실행). 최고층을 모르는 단지는 계수 1.
+6. 동: 분석/동프리미엄.py(결과/동프리미엄/동프리미엄.json)에서 단지 평균과 DONG_MIN% 이상 차이 나는 동만 score.js에 싣는다.
+   합리적 가격에는 섞지 않고(동 평균 ≈ 단지 평균), 화면에서 사용자가 그 동을 고를 때만 곱한다. 2% 미만 동은 2026 맞혀 보기에서 나아지지 않았다.
 검증: 마지막 3개월 거래를 빼고 같은 방법으로 만든 뒤, 빠진 거래의 실제 가격과 비교한 오차를 SCORE_META에 남긴다.
 """
 import json
@@ -135,6 +137,23 @@ def floor_info() -> tuple[dict, dict]:
             {a: t for v in g.values() for a, t in v["tops"].items()})
 
 
+DONG_MIN = 2.0  # %. 이보다 작은 동 차이는 맞혀 보기에서 효과가 없어 화면에 내지 않는다
+
+
+def notable_dongs() -> dict[str, dict[str, float]]:
+    """{주소: {동: %}} — 단지 평균과 DONG_MIN% 이상 차이 나는 동만. 파일이 없으면 빈 dict."""
+    p = ROOT / "결과/동프리미엄/동프리미엄.json"
+    if not p.exists():
+        return {}
+    out: dict[str, dict[str, float]] = {}
+    for g in json.loads(p.read_text(encoding="utf-8"))["groups"].values():
+        for c in g["list"]:
+            ds = {k: v["pct"] for k, v in c["dongs"].items() if abs(v["pct"]) >= DONG_MIN}
+            if ds:
+                out[c["address"]] = ds
+    return out
+
+
 def floor_factor(factors: dict, tops: dict, group: str, addr: str, floor: int) -> float:
     t = tops.get(addr, 0)
     if t < MIN_TOP or floor < 1:
@@ -243,6 +262,7 @@ def main() -> None:
     for d in deals:  # 단지·평형(전용㎡ 정수)마다 그 평형 평균 면적 기준 합리적 가격
         score.setdefault(d["addr"], {}).setdefault(str(d["areaInt"]), []).append(d)
     factors, tops = floor_info()
+    dongs = notable_dongs()
     out = {}
     for addr, areas in score.items():
         out[addr] = {"areas": {}, "n": {}}
@@ -253,6 +273,8 @@ def main() -> None:
             out[addr]["n"][a] = n  # 최근 3개월 같은 평형 거래 수(0이면 주변 1km 식만으로 계산)
         if tops.get(addr, 0) >= MIN_TOP:
             out[addr]["top"] = tops[addr]  # 화면이 층 구간을 나눌 때 쓰는 최고층(거래된 가장 높은 층)
+        if addr in dongs:
+            out[addr]["dongs"] = dongs[addr]  # 단지 평균 대비 %, 사용자가 그 동을 고를 때만 곱한다
     meta = {"floor": {g: {b: round(f, 3) for b, f in v.items()} for g, v in factors.items()},  # 생활권별 층 구간 계수(중층=1)
             "month": last, "recentFrom": months[-RECENT_MONTHS], "recentTo": months[-1], "radiusKm": RADIUS_KM, "deals": len(deals), "complexes": len(out), "check": check,
             "bands": [[110, "최근 1년 중 손에 꼽히는 가격이에요"], [100, "좋은 가격이에요"], [90, "주변 시세 수준이에요"],
