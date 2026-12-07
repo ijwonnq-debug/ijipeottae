@@ -15,7 +15,9 @@ const BRAND = {
   document.title = `${document.title} · ${BRAND.name}`;
   // 본문이 다 읽힌 뒤 맨 아래에 붙인다(지금 붙이면 header 바로 뒤에 들어감)
   addEventListener('DOMContentLoaded', () =>
-    document.body.insertAdjacentHTML('beforeend', `<footer class="disclaimer">${BRAND.notice} <a href="help.html#legal">법적 고지 자세히 →</a></footer>`));
+    document.body.insertAdjacentHTML('beforeend', `<footer class="disclaimer">${BRAND.notice} <a href="help.html#legal">법적 고지</a> · <a href="privacy.html">개인정보 처리방침</a></footer>`));
+  // 앱 설치(PWA·안드로이드 TWA)용 서비스 워커. 로컬 파일로 열면(file://) 동작하지 않으니 건너뛴다.
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
   document.head.insertAdjacentHTML('beforeend', `<style>
     header .brand{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;margin-bottom:6px}
     header .brand .logo{display:inline-flex}  /* logo-dark.png: 글자를 크림색으로 바꾼 진한 바탕용 */

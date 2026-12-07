@@ -1,0 +1,20 @@
+{
+  "name": "이집어때 - 실거래 기준 판단근거",
+  "short_name": "이집어때",
+  "description": "최근 실거래와 주변 단지를 비교해 그 가격이 몇 점짜리인지 보여주는 아파트 판단 자료",
+  "lang": "ko",
+  "id": "./",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#1e2b4a",
+  "theme_color": "#1e2b4a",
+  "categories": ["lifestyle", "utilities"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
