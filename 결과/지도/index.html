@@ -14,8 +14,17 @@
   body header .brand img{height:76px;animation:pop .7s cubic-bezier(.34,1.56,.64,1) both}  /* 인트로는 로고가 주인공: 톡 튀어나오게 */
   main{max-width:560px;margin:0 auto;padding:20px 14px 32px}
   .q{background:#fff;border-radius:18px;padding:16px;margin-bottom:12px;animation:rise .5s ease-out both}
-  .q:nth-of-type(1){animation-delay:.55s;position:relative;z-index:2}  /* 올라오는 효과로 카드마다 층이 생겨, 단지 목록이 아래 카드에 가리지 않게 위로 */
-  .q:nth-of-type(2){animation-delay:.65s}
+  .q:nth-of-type(1){animation-delay:.55s}
+  /* 올라오는 효과로 카드마다 층이 생겨, 단지 목록(2번째 카드)이 아래 카드에 가리지 않게 위로 */
+  .q:nth-of-type(2){animation-delay:.65s;position:relative;z-index:1}
+  .q:nth-of-type(3){animation-delay:.75s}
+  .area{background:#fff4d6}.area h2{font-size:15px}.area .why{margin:0 0 4px;color:#2b2420;font-weight:600;line-height:1.6}
+  .soon{margin:0;font-size:13px;color:#b4481c;font-weight:700}
+  .opt{font-size:12px;font-weight:400;color:#958d80}
+  .sub{font-size:13px;font-weight:700;margin:12px 0 6px}
+  .chips{display:flex;flex-wrap:wrap;gap:6px}
+  .chips button{min-height:44px;padding:0 14px;border-radius:999px;border:1px solid #ded7ca;background:#fff;font-size:15px;font-family:inherit;cursor:pointer;color:inherit}
+  .chips button[aria-pressed=true]{background:#2e5aac;color:#fff;border-color:#2e5aac;font-weight:700}
   .q h2{margin:0 0 4px;font-size:17px}
   .why{margin:0 0 12px;font-size:13px;color:#6e665b}
   .opts{display:grid;gap:8px}
@@ -36,66 +45,108 @@
 <body>
 <header>
   <h1>이 집, 얼마면<br>합리적일까?</h1>
-  <p>단지만 고르면 최근 실거래와 반경 1km 주변 단지를 비교해, 평형별로 몇 점짜리 가격인지 보여드려요.</p>
+  <p>최근 실거래와 반경 1km 주변 단지를 비교해, 그 가격이 몇 점짜리인지 보여드려요.</p>
 </header>
 <script src="brand.js?v=20261204e"></script>
 <main>
-  <section class="q">
-    <h2>1. 어떤 집이 궁금하세요?</h2>
-    <p class="why">오산·화성·수원 아파트 단지를 이름으로 찾아요. 초성(ㄷㅌ)으로도 돼요.</p>
-    <div id="pick"></div>
+  <section class="q area">
+    <h2>지금은 이 지역만 볼 수 있어요</h2>
+    <p class="why" id="areas"></p>
+    <p class="soon">다른 지역은 곧 업데이트될 예정이에요.</p>
   </section>
   <section class="q">
-    <h2>2. 지금 어떤 상황이세요?</h2>
-    <p class="why">상황에 맞는 화면부터 보여드려요. 나머지 화면도 언제든 볼 수 있어요.</p>
-    <div class="opts" id="why" role="group" aria-label="상황 선택">
-      <button type="button" data-v="buy" aria-pressed="false">처음 집을 사려고 해요<small>이 단지 평형별 합리적인 가격과 점수</small></button>
-      <button type="button" data-v="switch" aria-pressed="false">지금 집을 팔고 갈아타려고 해요<small>지금 집과 이 집의 가격 차이·갈아타기 비용</small></button>
-      <button type="button" data-v="presale" aria-pressed="false">분양권을 보고 있어요<small>분양가 대비 웃돈(프리미엄)</small></button>
+    <h2>1. 지금 어디 사세요?</h2>
+    <p class="why">사는 집을 알면 갈아타기 계산과 비교를 바로 그 집 기준으로 보여드려요.</p>
+    <div class="opts" id="home" role="group" aria-label="지금 사는 곳">
+      <button type="button" data-v="list" aria-pressed="false">이 지역 아파트에 살아요<small>단지 이름으로 찾아요 (초성도 돼요)</small></button>
+      <div id="pick" hidden></div>
+      <button type="button" data-v="other" aria-pressed="false">다른 지역 · 아파트 아닌 집에 살아요</button>
+      <button type="button" data-v="none" aria-pressed="false">집이 없어요 (전월세·무주택)</button>
     </div>
   </section>
-  <button class="go" id="go" type="button" disabled>확인</button>
-  <p class="hint" id="hint">단지와 상황을 고르면 확인을 누를 수 있어요.</p>
-  <a class="browse" href="map.html">고르기 어렵다면, 지도에서 둘러보기 →</a>
+  <section class="q">
+    <h2>2. 집 고를 때 뭘 보세요? <span class="opt">(건너뛰어도 돼요)</span></h2>
+    <p class="why">같은 단지라도 층·위치에 따라 가격이 달라요. 나중에 나에게 맞는 집을 골라 드릴 때 써요.</p>
+    <div class="sub">층은</div>
+    <div class="chips" data-k="floor" role="group" aria-label="좋아하는 층"></div>
+    <div class="sub">가장 중요한 것 <b>2개까지</b></div>
+    <div class="chips" data-k="priorities" data-max="2" role="group" aria-label="중요한 것 2개까지"></div>
+    <div class="sub">출퇴근은 주로</div>
+    <div class="chips" data-k="commute" role="group" aria-label="출퇴근 수단"></div>
+  </section>
+  <button class="go" id="go" type="button" disabled>시작하기</button>
+  <p class="hint" id="hint">1번만 고르면 시작할 수 있어요.</p>
+  <a class="browse" href="map.html">그냥 지도부터 둘러보기 →</a>
 </main>
-<script src="complexes.js?v=20261204f"></script><script src="presale.js?v=20261204k"></script><script src="combo.js?v=20261204b"></script>
+<script src="complexes.js?v=20261204f"></script><script src="combo.js?v=20261204b"></script>
 <script>
-// 고른 단지·상황 → 보여줄 화면 주소. 분양권 단지는 상황과 관계없이 분양권 화면이 맞다.
-function route(c, why) {
-  const p = new URLSearchParams({ group: c.group, name: c.name });
-  if (why === 'presale' || c.type === '분양권' || c.type === '분양중') return `presale.html?${p}`;
-  if (why === 'switch') return `report.html?${new URLSearchParams({ group: c.group, name: c.name, addr: c.address, as: 'to' })}#switch`;
-  return `map.html?${p}`;
-}
-console.assert(route({ group: '오산시', name: 'A', address: 'x', type: '아파트' }, 'buy').startsWith('map.html?')
-  && route({ group: '오산시', name: 'A', address: 'x', type: '분양권' }, 'buy').startsWith('presale.html?')
-  && route({ group: '오산시', name: 'A', address: 'x', type: '분양중' }, 'buy').startsWith('presale.html?')
-  && route({ group: '오산시', name: 'A', address: 'x', type: '아파트' }, 'switch').endsWith('as=to#switch'), 'route');
-
-let picked = null, why = null;
-const go = document.getElementById('go'), hint = document.getElementById('hint');
-const ready = () => {
-  go.disabled = !(picked && why);
-  go.classList.toggle('on', !go.disabled);
-  hint.textContent = picked && why ? `${picked.label} · 확인을 눌러 주세요` : !picked ? '먼저 단지를 골라 주세요.' : '상황을 하나 골라 주세요.';
+// 첫 화면 답은 이 기기(localStorage 'profile')에만 저장한다. 서버로 보내지 않는다.
+// home·homeComplex는 갈아타기 계산(switch.js)의 '지금 집'을 미리 채우고, floor·priorities·commute는 나중 온톨로지(선호 가중치)용으로 모아 둔다.
+const CHOICES = {
+  floor: [['high', '고층'], ['mid', '중간층'], ['low', '저층'], ['any', '상관없어요']],
+  priorities: [['station', '역세권'], ['elem', '초품아 (초등학교)'], ['middle', '중학교·학원가'], ['amenity', '마트·병원 편의'],
+    ['view', '뷰 (강·하천·숲)'], ['new', '신축'], ['big', '대단지·커뮤니티'], ['price', '가격']],
+  commute: [['car', '자차'], ['transit', '대중교통'], ['none', '재택·해당 없음']],
 };
-// 단지 목록 = 실거래 단지 + 지도에 없는 분양권 거래 단지 + 공고만 난 분양 단지(분양중). 이름이 겹치면 앞의 것만.
-const norm = n => String(n || '').replace(/\(.*?\)|아파트|[\s·\-_.,]/g, '');
-const P = window.PRESALE || { complexes: [], upcoming: [] };
-const seen = new Set(COMPLEXES.map(c => c.group + norm(c.name)));
-const extra = [...P.complexes.map(c => ({ ...c, type: '분양권' })), ...(P.upcoming || []).map(u => ({ ...u, type: '분양중', aliases: [] }))]
-  .filter(c => ![c.name, ...c.aliases].some(n => seen.has(c.group + norm(n))) && seen.add(c.group + norm(c.name)));
-const items = [...COMPLEXES, ...extra].map(c => ({ label: c.name, sub: c.address.replace(/^경기도 /, ''), group: c.group, tag: c.type === '아파트' ? '' : c.type, ref: c }))
+const esc = s => String(s ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+let prof = {};
+try { prof = JSON.parse(localStorage.getItem('profile')) || {}; } catch {}
+prof.priorities = prof.priorities || [];
+
+// 여러 개 고르는 칸(max)은 넘치면 가장 먼저 고른 것을 뺀다
+function toggle(list, v, max) {
+  if (list.includes(v)) return list.filter(x => x !== v);
+  return [...list, v].slice(-max);
+}
+console.assert(JSON.stringify(toggle(['a', 'b'], 'c', 2)) === '["b","c"]' && JSON.stringify(toggle(['a'], 'a', 2)) === '[]', 'toggle');
+
+// 서비스 지역 = 자료가 있는 생활권(META.groups). '화성시 동탄구' → 시별로 묶어 '화성시 동탄·병점구'
+const byCity = {};
+Object.keys(META.groups).forEach(g => { const [city, gu] = g.split(' '); (byCity[city] = byCity[city] || []).push(gu); });
+document.getElementById('areas').textContent = Object.entries(byCity)
+  .map(([city, gus]) => gus[0] ? `${city} ${gus.map(g => g.replace(/구$/, '')).join('·')}구` : city).join(' / ') + ' 아파트';
+
+const go = document.getElementById('go'), hint = document.getElementById('hint'), pick = document.getElementById('pick');
+const homeLabel = () => prof.home === 'list' ? prof.homeComplex?.name : prof.home === 'other' ? '다른 지역·아파트 아닌 집' : '무주택';
+function draw() {
+  document.querySelectorAll('#home button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === prof.home));
+  pick.hidden = prof.home !== 'list';
+  document.querySelectorAll('.chips').forEach(box => {
+    const k = box.dataset.k, cur = prof[k];
+    box.innerHTML = CHOICES[k].map(([v, l]) => `<button type="button" data-v="${v}" aria-pressed="${Array.isArray(cur) ? cur.includes(v) : cur === v}">${esc(l)}</button>`).join('');
+  });
+  const ok = prof.home && (prof.home !== 'list' || prof.homeComplex);
+  go.disabled = !ok;
+  go.classList.toggle('on', ok);
+  hint.textContent = ok ? `지금 집: ${homeLabel()} · 시작하기를 눌러 주세요` : prof.home === 'list' ? '사는 단지를 찾아 골라 주세요.' : '1번만 고르면 시작할 수 있어요.';
+}
+const items = COMPLEXES.filter(c => c.type !== '분양권').map(c => ({ label: c.name, sub: c.address.replace(/^경기도 /, ''), group: c.group, ref: c }))
   .sort((a, b) => a.group.localeCompare(b.group, 'ko') || a.label.localeCompare(b.label, 'ko'));
-combo(document.getElementById('pick'), { items, value: null, onPick: it => { picked = it; ready(); } });
-document.getElementById('why').addEventListener('click', e => {
+const h = prof.homeComplex;
+combo(pick, { items, value: h ? items.find(i => i.ref.group === h.group && i.ref.address === h.address && i.ref.name === h.name) || null : null,
+  placeholder: '사는 단지 이름 검색', onPick: it => { prof.homeComplex = { group: it.ref.group, address: it.ref.address, name: it.ref.name }; draw(); } });
+document.getElementById('home').addEventListener('click', e => {
+  const b = e.target.closest('button[data-v]');
+  if (!b) return;
+  prof.home = b.dataset.v;
+  if (prof.home !== 'list') delete prof.homeComplex;
+  draw();
+  if (prof.home === 'list' && !prof.homeComplex) pick.querySelector('input').focus();
+});
+document.querySelectorAll('.chips').forEach(box => box.addEventListener('click', e => {
   const b = e.target.closest('button');
   if (!b) return;
-  why = b.dataset.v;
-  document.querySelectorAll('#why button').forEach(x => x.setAttribute('aria-pressed', x === b));
-  ready();
+  const k = box.dataset.k, v = b.dataset.v;
+  prof[k] = box.dataset.max ? toggle(prof[k], v, Number(box.dataset.max)) : prof[k] === v ? null : v;
+  draw();
+}));
+go.addEventListener('click', () => {
+  prof.savedAt = new Date().toISOString().slice(0, 10);
+  try { localStorage.setItem('profile', JSON.stringify(prof)); } catch {}
+  const c = prof.homeComplex;
+  location.href = c ? `map.html?${new URLSearchParams({ group: c.group, name: c.name })}` : 'map.html';  // 사는 단지가 있으면 지도에서 그 단지부터
 });
-go.addEventListener('click', () => { location.href = route(picked.ref, why); });
+draw();
 </script>
 </body>
 </html>

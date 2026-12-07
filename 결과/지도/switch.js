@@ -309,3 +309,14 @@ document.head.insertAdjacentHTML('beforeend', `<style>
     .stack td[data-l]::before{content:attr(data-l) " · ";color:#958d80;font-size:12px}
   }
 </style>`);
+
+// 첫 화면(index.html)에서 답한 '지금 사는 곳'(localStorage 'profile')으로 지금 집을 미리 채운다. 사용자가 바꿀 수 있다.
+(() => {
+  let p = null;
+  try { p = JSON.parse(localStorage.getItem('profile')); } catch {}
+  if (!p || PAIR.home) return;
+  const h = p.homeComplex, c = p.home === 'list' && h && PICK.find(x => x.group === h.group && x.address === h.address && x.name === h.name);
+  if (c) { PAIR.home = 'list'; PAIR.cur = c; }
+  else if (p.home === 'other') PAIR.home = 'other';
+  else if (p.home === 'none') { PAIR.home = 'none'; MY.houses = '0'; }
+})();

@@ -51,6 +51,9 @@
   .sc-basis{font-size:12px;color:#6e665b;margin:-4px 0 8px}
   .sc-note{font-size:11px;color:#958d80;line-height:1.5;margin:8px 0 0}
   .summary{background:#1e2b4a;color:#fff;border-radius:14px;padding:14px 16px;font-size:15px;line-height:1.6;margin-bottom:14px}
+  .recent{display:flex;gap:6px;overflow-x:auto;margin:0 0 14px;padding-bottom:4px}
+  .recent a{flex:0 0 auto;display:flex;flex-direction:column;justify-content:center;min-height:44px;max-width:200px;padding:4px 14px;border:1px solid #ded7ca;border-radius:999px;background:#fff;color:#1e2b4a;text-decoration:none;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .recent a small{font-size:11px;font-weight:400;color:#958d80}
   .report{display:block;min-height:44px;text-align:center;background:#1e2b4a;color:#fff;text-decoration:none;border-radius:10px;padding:10px;font-size:14px;font-weight:600;margin-bottom:8px}
   @media(max-width:800px){.wrap{grid-template-columns:1fr;grid-template-rows:55vh auto;height:auto}aside{border-left:0;border-top:1px solid #ece6db;padding:16px}
     .pick{position:static;display:block;margin-top:8px}.pick select{min-height:44px;font-size:16px}header h1{font-size:19px}}
@@ -139,6 +142,15 @@ function scoreArea(btn) {
 }
 
 
+// 리포트 화면에서 본 단지(localStorage recentReports, report.html이 저장) → 지도 패널에서도 바로 열 수 있게
+function recentLinks() {
+  let list = [];
+  try { list = JSON.parse(localStorage.getItem('recentReports')) || []; } catch {}
+  if (!list.length) return '';
+  return `<div class="section">최근 본 리포트</div><nav class="recent" aria-label="최근 본 리포트">${list.map(([group, addr, name]) =>
+    `<a href="report.html?${new URLSearchParams({ group, addr, name })}" target="_blank" rel="noopener"><small>${esc(group)}</small>${esc(name)}</a>`).join('')}</nav>`;
+}
+
 function showComplex(c) {
   const META_G = META.groups[c.group];
   const presale = c.type === '분양권';
@@ -164,7 +176,7 @@ function showComplex(c) {
   const areaList = areas.length ? `<div class="areas"><div class="areas-h">평형별 거래 · 최근 1년(${esc(META_G.period)}${presale ? ', 입주권 제외' : ''}) · 큰 평형부터</div>
     ${areas.map(a => `<div class="arow${a === top ? ' top' : ''}"><span>전용 ${a[0]}㎡</span><span>${a[1]}건</span><span>평균 ${money(a[2])}${a[3] ? '<sup class="muted">*</sup>' : ''}</span></div>`).join('')}
     ${areas.some(a => a[3]) ? '<p class="odd-note">* 같은 평형 중간 가격보다 20% 넘게 싸거나 비싼 이상거래는 평균에서 뺐어요(건수에는 포함).</p>' : ''}</div>` : '';
-  panel.innerHTML = `
+  panel.innerHTML = `${recentLinks()}
     <div class="summary">${line}</div>
     ${areaList}
     ${presale ? '' : scoreBox(c, top && top[0])}
@@ -231,7 +243,7 @@ function startMap() {
     const st = loaded[g];
     if (st.done < st.markers.length + st.missing.length || st.done === 0) return;
     if (!st.bounds.isEmpty()) map.setBounds(st.bounds);
-    panel.innerHTML = `<p><b>${esc(g)}: 지도에 단지 ${st.markers.length}개를 표시했습니다.</b><br>마커를 누르거나 위 검색칸에서 단지 이름을 찾으면 여기에 단지 정보가 나옵니다.</p>` +
+    panel.innerHTML = recentLinks() + `<p><b>${esc(g)}: 지도에 단지 ${st.markers.length}개를 표시했습니다.</b><br>마커를 누르거나 위 검색칸에서 단지 이름을 찾으면 여기에 단지 정보가 나옵니다.</p>` +
       (st.missing.length ? `<p class="status">주소로 위치를 찾지 못한 단지 ${st.missing.length}개: ${st.missing.map(esc).join(', ')}</p>` : '');
     if (pending && pending.group === g) { const c = pending; pending = null; goTo(c); }
   }
