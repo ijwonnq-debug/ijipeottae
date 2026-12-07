@@ -9,6 +9,8 @@
 3. 주변 1km 식 값 = 가장 최근 달 기준 회귀식 값 + 입지 프리미엄.
 4. 합리적 가격 = 같은 단지·같은 평형 최근 3개월 거래 n건의 중위가와 주변 1km 식 값을 n:1로 섞은 값(거래 없으면 식 값).
    점수 = 100 × 합리적 가격 ÷ 사려는 가격.
+5. 층: 모든 거래 가격을 '중층이었다면' 가격으로 바꿔(÷ 층 구간 계수) 위 계산을 하고, 화면에서 사려는 층의 계수를 곱한다.
+   층 구간 계수는 분석/층프리미엄.py가 만든 생활권 공통값(결과/층프리미엄/층프리미엄.json, 이 스크립트보다 먼저 실행). 최고층을 모르는 단지는 계수 1.
 검증: 마지막 3개월 거래를 빼고 같은 방법으로 만든 뒤, 빠진 거래의 실제 가격과 비교한 오차를 SCORE_META에 남긴다.
 """
 import json
@@ -19,6 +21,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from 단지요약 import clean, load_items  # noqa: E402
+from 층프리미엄 import MIN_TOP, band  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 RADIUS_KM = 1.0
@@ -121,8 +124,30 @@ def location(deals: list[dict], coords: dict, addrs) -> dict:
     return out
 
 
+def floor_info() -> tuple[dict, dict]:
+    """({생활권: {구간: 계수}}, {주소: 최고층}). 층프리미엄.json이 없으면 층을 반영하지 않는다(계수 1)."""
+    p = ROOT / "결과/층프리미엄/층프리미엄.json"
+    if not p.exists():
+        print("주의: 결과/층프리미엄/층프리미엄.json 없음 → 층 반영 없이 계산 (먼저 분석/층프리미엄.py 실행)")
+        return {}, {}
+    g = json.loads(p.read_text(encoding="utf-8"))["groups"]
+    return ({k: {b: 1 + x["pct"] / 100 for b, x in v["bands"].items()} for k, v in g.items()},
+            {a: t for v in g.values() for a, t in v["tops"].items()})
+
+
+def floor_factor(factors: dict, tops: dict, group: str, addr: str, floor: int) -> float:
+    t = tops.get(addr, 0)
+    if t < MIN_TOP or floor < 1:
+        return 1.0
+    return factors.get(group, {}).get(band(min(floor, t), t), 1.0)
+
+
+assert floor_factor({"g": {"1층": 0.9}}, {"a": 15}, "g", "a", 1) == 0.9 and floor_factor({"g": {"1층": 0.9}}, {"a": 4}, "g", "a", 1) == 1.0
+
+
 def load(cfg_path: Path, coords: dict) -> list[dict]:
     cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
+    factors, tops = floor_info()
     deals = []
     for r in cfg["regions"]:
         for d in clean(load_items(ROOT / r["summary"]))[0]:
@@ -130,7 +155,8 @@ def load(cfg_path: Path, coords: dict) -> list[dict]:
             addr = f"{r['prefix']} {d['umdNm']} {d['jibun']}"
             if not by or addr not in coords:
                 continue
-            price = int(d["dealAmount"].replace(",", ""))
+            ff = floor_factor(factors, tops, r["group"], addr, int(d["floor"] or 0))
+            price = int(d["dealAmount"].replace(",", "")) / ff  # 중층이었다면의 가격
             deals.append({"addr": addr, "group": r["group"], "area": bin_of(area, AREA_BINS), "areaInt": int(area),
                           "age": bin_of(max(0, int(d["dealYear"]) - by), AGE_BINS),
                           "month": f"{d['dealYear']}{d['dealMonth'].zfill(2)}", "price": price, "m2": area,
@@ -196,7 +222,7 @@ def main() -> None:
         m = fair(d, levels, beta, loc, levels["month"][-1])
         f = blend(d, recent.get((d["addr"], d["areaInt"]), []), m)[0]
         errs_model.append(abs(m / d["price"] - 1))
-        errs.append(abs(f / d["price"] - 1))
+        errs.append(abs(f / d["price"] - 1))  # 중층 환산끼리 비교 = 실제 가격과 (합리적 가격 × 그 층 계수) 비교와 같다
         signed.append(f / d["price"] - 1)
         errs_noloc.append(abs(math.exp(predict({**d, "month": levels["month"][-1]}, levels, beta)) * d["m2"] / 3.3058 / d["price"] - 1))
         if d["addr"] in own:
@@ -216,6 +242,7 @@ def main() -> None:
     score: dict[str, dict] = {}
     for d in deals:  # 단지·평형(전용㎡ 정수)마다 그 평형 평균 면적 기준 합리적 가격
         score.setdefault(d["addr"], {}).setdefault(str(d["areaInt"]), []).append(d)
+    factors, tops = floor_info()
     out = {}
     for addr, areas in score.items():
         out[addr] = {"areas": {}, "n": {}}
@@ -224,7 +251,10 @@ def main() -> None:
             f, n = blend(rep, recent.get((addr, int(a)), []), fair(rep, levels, beta, loc, last))
             out[addr]["areas"][a] = round(f / 100) * 100  # 백만 원 단위
             out[addr]["n"][a] = n  # 최근 3개월 같은 평형 거래 수(0이면 주변 1km 식만으로 계산)
-    meta = {"month": last, "recentFrom": months[-RECENT_MONTHS], "recentTo": months[-1], "radiusKm": RADIUS_KM, "deals": len(deals), "complexes": len(out), "check": check,
+        if tops.get(addr, 0) >= MIN_TOP:
+            out[addr]["top"] = tops[addr]  # 화면이 층 구간을 나눌 때 쓰는 최고층(거래된 가장 높은 층)
+    meta = {"floor": {g: {b: round(f, 3) for b, f in v.items()} for g, v in factors.items()},  # 생활권별 층 구간 계수(중층=1)
+            "month": last, "recentFrom": months[-RECENT_MONTHS], "recentTo": months[-1], "radiusKm": RADIUS_KM, "deals": len(deals), "complexes": len(out), "check": check,
             "bands": [[110, "최근 1년 중 손에 꼽히는 가격이에요"], [100, "좋은 가격이에요"], [90, "주변 시세 수준이에요"],
                       [80, "비싼 편이에요. 꼭 이 집이어야 한다면"], [0, "주변보다 꽤 비싼 가격이에요"]]}
     (ROOT / "결과/지도/score.js").write_text(

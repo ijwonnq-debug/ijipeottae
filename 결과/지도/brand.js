@@ -10,16 +10,19 @@ const BRAND = {
 (() => {
   const header = document.querySelector('header');
   header.insertAdjacentHTML('afterbegin',
-    `<div class="brand"><span class="logo"><img src="logo-dark.png?v=1" alt="${BRAND.name}"></span><span>${BRAND.sub}</span></div>`);
+    `<div class="brand"><span class="logo"><img src="logo-dark.png?v=1" alt="${BRAND.name}"></span><span>${BRAND.sub}</span>`
+    + (location.pathname.endsWith('help.html') ? '' : '<a class="help-link" href="help.html">❓ 앱 활용 방법</a>') + '</div>');
   document.title = `${document.title} · ${BRAND.name}`;
   // 본문이 다 읽힌 뒤 맨 아래에 붙인다(지금 붙이면 header 바로 뒤에 들어감)
   addEventListener('DOMContentLoaded', () =>
-    document.body.insertAdjacentHTML('beforeend', `<footer class="disclaimer">${BRAND.notice}</footer>`));
+    document.body.insertAdjacentHTML('beforeend', `<footer class="disclaimer">${BRAND.notice} <a href="help.html#legal">법적 고지 자세히 →</a></footer>`));
   document.head.insertAdjacentHTML('beforeend', `<style>
     header .brand{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;margin-bottom:6px}
     header .brand .logo{display:inline-flex}  /* logo-dark.png: 글자를 크림색으로 바꾼 진한 바탕용 */
     header .brand img{height:30px;width:auto;display:block}
     header .brand span{font-size:12px;color:#c8d3ea}
+    header .brand .help-link{margin-left:auto;display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid #f5b82e;color:#f5b82e;font-size:13px;font-weight:700;text-decoration:none;white-space:nowrap}
+    .disclaimer a{color:inherit;font-weight:700}
     .disclaimer{padding:14px 16px 24px;font-size:11px;line-height:1.6;color:#958d80;background:#fbfaf7;border-top:1px solid #ece6db;word-break:keep-all}
   </style>`);
 })();

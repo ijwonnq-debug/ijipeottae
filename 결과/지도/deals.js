@@ -2,15 +2,32 @@
 // 이집어때 스코어: 점수 = 100 × 합리적 가격 ÷ 거래(사려는) 가격. 합리적 가격은 분석/이집어때점수.py가 계산(score.js).
 const scoreOf = (fair, price) => Math.round(100 * fair / price);
 console.assert(scoreOf(94100, 94100) === 100 && scoreOf(94100, 85500) === 110 && scoreOf(94100, 117600) === 80, 'scoreOf');
+// 층 반영: score.js의 합리적 가격은 '중층' 기준. 사려는 층 구간 계수(생활권 공통, 분석/층프리미엄.py)를 곱한다.
+// 구간은 분석/층프리미엄.py band()와 같게: 1층 / 저층(~1/3) / 중층(~2/3) / 고층 / 최상층(거래된 가장 높은 층). 최고층 모르면 계수 1.
+const FLOOR_BANDS = ['1층', '저층', '중층', '고층', '최상층'];
+function floorBand(f, top) {
+  if (f >= top) return '최상층';
+  if (f <= 1) return '1층';
+  const r = f / top;
+  return r < 1 / 3 ? '저층' : r < 2 / 3 ? '중층' : '고층';
+}
+console.assert([1, 4, 5, 9, 10, 14, 15].map(f => floorBand(f, 15)).join() === '1층,저층,중층,중층,고층,고층,최상층', 'floorBand');
+const floorFactorBand = (c, b) => window.SCORE_META?.floor?.[c.group]?.[b] ?? 1;
+function floorFactor(c, floor) {
+  const top = window.SCORE?.[c.address]?.top, f = parseInt(floor, 10);
+  return top && f >= 1 ? floorFactorBand(c, floorBand(f, top)) : 1;
+}
+// 이 거래(그 층)의 합리적 가격
+const fairOf = (c, r) => { const f = window.SCORE?.[c.address]?.areas[String(Math.floor(r.area))]; return f && f * floorFactor(c, r.floor); };
 function scoreTag(c, r) {
-  const fair = window.SCORE?.[c.address]?.areas[String(Math.floor(r.area))];
+  const fair = fairOf(c, r);
   return fair ? ` <span class="sc">${scoreOf(fair, r.price * 1e4)}점</span>` : '';
 }
 
-// 이상거래: 같은 평형 100점 가격보다 20% 넘게 싸거나 비싼 거래(최근 거래의 약 1%). 가족 간·급매·특수 층 등일 수 있어 따로 표시.
+// 이상거래: 같은 평형·같은 층 구간 100점 가격보다 20% 넘게 싸거나 비싼 거래(최근 거래의 약 1%). 가족 간·급매·특수 층 등일 수 있어 따로 표시.
 const ODD = 0.2;
 function oddOf(c, r) {
-  const fair = window.SCORE?.[c.address]?.areas[String(Math.floor(r.area))];
+  const fair = fairOf(c, r);
   const d = fair ? r.price * 1e4 / fair - 1 : 0;
   return Math.abs(d) > ODD ? Math.round(d * 100) : null;  // 시세 대비 % (음수 = 쌈)
 }
