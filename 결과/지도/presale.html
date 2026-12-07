@@ -27,9 +27,6 @@
   .item .g{font-size:11px;color:#6e665b}.item .n{font-weight:700;margin:2px 0 6px}.item .p{font-size:13px}
   .tier{font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;margin-left:6px;vertical-align:middle}
   .t0{background:#fff1cc;color:#2e5aac}.t1{background:#e6eefc;color:#2a56a6}.t2{background:#fde7dc;color:#b4481c}
-  .locked .body{filter:blur(6px);pointer-events:none;user-select:none;max-height:180px;overflow:hidden}
-  .lock{display:none;position:absolute;inset:60px 20px 20px;align-items:center;justify-content:center;flex-direction:column;gap:6px;text-align:center;font-size:14px}
-  .locked .lock{display:flex}
   .up{color:#c2410c}.down{color:#2563eb}.muted{color:#958d80}
   svg text{font-size:11px;fill:#6e665b}
   .deals{overflow:auto;border:1px solid #ece6db;border-radius:10px;max-height:360px}
@@ -56,7 +53,6 @@
 <script src="chart.js?v=20261204k"></script><script src="fmt.js?v=20261204i"></script><script src="deals.js?v=20261204a"></script>
 <script src="valuation.js?v=20261204c"></script><script src="rules.js?v=20261205a"></script><script src="combo.js?v=20261204b"></script><script src="switch.js?v=20261205b"></script>
 <script>
-const TIERS = [{ label: '무료' }, { label: '9,900원' }, { label: '19,900원' }];
 const P = window.PRESALE, M = P.meta;
 const q = new URLSearchParams(location.search);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
@@ -68,7 +64,6 @@ const prem = t => !t.salePrice ? `<span class="muted">${M.hasSalePrice ? '분양
 const norm = s => String(s || '').replace(/\(.*?\)|아파트|[\s·\-_.,]/g, '');
 const UP = P.upcoming || [];  // 거래 전 분양 단지(공고·분양가만)
 const GROUPS = Object.keys(M.groups).filter(g => P.complexes.some(c => c.group === g) || UP.some(u => u.group === g));
-let tier = Number(q.get('tier') ?? 2);
 let group = pickGroup(q.get('group'), GROUPS, '전체');
 let sel = P.complexes.find(c => [c.name, ...c.aliases].some(n => norm(n) === norm(q.get('name')))) || null;
 if (sel && !q.get('group')) group = '전체';
@@ -77,11 +72,9 @@ let selUp = sel ? null : UP.find(u => norm(u.name) === norm(q.get('name'))) || n
 // 대표 평형 = 최근 3개월 거래가 가장 많은 평형(같으면 전체 거래 많은 쪽) → 요약 숫자가 표본 있는 평형에서 나오게
 const mainType = c => [...c.types].sort((a, b) => b.recentN - a.recentN || b.count - a.count)[0];
 
-function section(minTier, title, desc, body) {
-  const locked = tier < minTier;
-  return `<section class="${locked ? 'locked' : ''}"><h2>${title}<span class="tier t${minTier}">${TIERS[minTier].label}</span></h2>
-    <p class="desc">${desc}</p><div class="body">${body}</div>
-    <div class="lock" aria-hidden="${!locked}"><b>🔒 ${TIERS[minTier].label} 리포트에서 열립니다</b><span class="muted">위 등급 버튼으로 미리보기를 바꿔 볼 수 있습니다 (프로토타입)</span></div></section>`;
+// 첫 인자(옛 등급)는 switch.js와 맞추려고 남겨 둔 자리 — 지금은 모든 기능 무료
+function section(_, title, desc, body) {
+  return `<section><h2>${title}</h2><p class="desc">${desc}</p><div class="body">${body}</div></section>`;
 }
 
 function typeBlock(c, t) {
@@ -149,7 +142,6 @@ function render() {
     .sort((a, b) => (b.types.reduce((s, t) => s + t.recentN, 0)) - (a.types.reduce((s, t) => s + t.recentN, 0)));
   const ups = UP.filter(u => group === '전체' || u.group === group);
   document.getElementById('main').innerHTML = `
-    <div class="bar">미리보기 등급: ${TIERS.map((t, i) => `<button aria-pressed="${i === tier}" onclick="tier=${i};render()">${t.label}</button>`).join('')}</div>
     <div class="summary">${group === '전체' ? '오산·화성·수원' : esc(group)}에서 최근 1년 분양권 거래가 활발한 단지는 ${list.length ? `<b>${list.length}곳</b>` : '없고'}${ups.length ? `, 분양 공고는 났지만 아직 거래 전인 단지는 <b>${ups.length}곳</b>입니다` : (list.length ? '입니다' : ' 거래 전 공고도 없습니다')}. ${!list.length ? (ups.length ? '거래가 생기기 전까지는 분양가만 보여드립니다.' : '') : M.hasSalePrice ? '단지를 누르면 분양가 대비 웃돈을 볼 수 있습니다.' : '분양가가 연결되면 웃돈(프리미엄)도 함께 보여드립니다.'}</div>
     ${M.hasSalePrice ? '' : `<div class="notice"><b>분양가 연결 대기 중</b><br>프리미엄 = 분양권 거래가 − 분양가입니다. 분양가는 청약홈(한국부동산원) 공공 API에서 받는데, 아직 사용 승인이 나지 않아 지금은 <b>분양권 거래가 추이만</b> 보입니다. 승인되면 같은 화면에 분양가 선과 프리미엄이 자동으로 들어갑니다.</div>`}
     <div class="bar">생활권: ${['전체', ...GROUPS].map(g => `<button aria-pressed="${g === group}" onclick="group=${JSON.stringify(g).replace(/"/g, '&quot;')};render()">${esc(g)}</button>`).join('')}</div>
