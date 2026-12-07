@@ -16,8 +16,10 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from 단지요약 import clean, eok, load_items  # noqa: E402
+from 동프리미엄 import dong_of  # noqa: E402
 
 RECENT_MONTHS = 3
+
 
 
 def deal_date(d: dict) -> str:
@@ -36,6 +38,7 @@ def recent_rows(deals: list[dict], since: str, with_kind: bool = False) -> list[
     rows = [{
         "date": deal_date(d), "area": round(float(d["excluUseAr"]), 2), "floor": d["floor"],
         "price": round(eok(d), 2), "direct": d.get("dealingGbn") == "직거래",
+        **({"dong": dong_of(d)} if dong_of(d) else {}),  # 동 번호(등기 전 거래는 비어 있음). 점수에 동 차이를 곱할 때 씀
         **({"kind": "입주권" if d.get("ownershipGbn") == "입" else "분양권"} if with_kind else {}),
     } for d in deals if deal_date(d) >= since]
     return sorted(rows, key=lambda r: r["date"], reverse=True)
