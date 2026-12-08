@@ -7,88 +7,107 @@
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <title>시작</title>
 <style>
+  /* 토스식: 한 화면에 질문 하나. 첫 화면(intro)만 남색, 질문 화면은 흰 바탕 */
   *{box-sizing:border-box}
-  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,'Noto Sans KR',sans-serif;color:#2b2420;background:#1e2b4a;min-height:100vh}  /* 인트로는 남색 한 가지로 */
-  header{padding:36px 20px 8px;color:#fff;text-align:center}
-  header h1{margin:18px 0 8px;font-size:24px;line-height:1.35;animation:rise .5s .35s ease-out both}
-  header p{margin:0 auto;max-width:320px;color:#c8d3ea;font-size:14px;line-height:1.6;animation:rise .5s .45s ease-out both}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,'Noto Sans KR',sans-serif;color:#2b2420;background:#fff;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}
+  body.dark{background:#1e2b4a}
+  header{position:relative;padding:36px 20px 8px;color:#fff;text-align:center}
+  body:not(.dark) header{display:none}
   body header .brand{flex-direction:column;align-items:center;gap:10px;margin:0}
-  header{position:relative}body header .brand .help-link{position:absolute;top:12px;right:12px;margin:0}  /* 인트로는 도움말을 오른쪽 위 모서리에 */
-  body header .brand img{height:76px;animation:pop .7s cubic-bezier(.34,1.56,.64,1) both}  /* 인트로는 로고가 주인공: 톡 튀어나오게 */
-  main{max-width:560px;margin:0 auto;padding:20px 14px 32px}
-  .q{background:#fff;border-radius:18px;padding:16px;margin-bottom:12px;animation:rise .5s ease-out both}
-  .q:nth-of-type(1){animation-delay:.55s}
-  /* 올라오는 효과로 카드마다 층이 생겨, 단지 목록(2번째 카드)이 아래 카드에 가리지 않게 위로 */
-  .q:nth-of-type(2){animation-delay:.65s;position:relative;z-index:1}
-  .q:nth-of-type(3){animation-delay:.75s}
-  .area{background:#fff4d6}.area h2{font-size:15px}.area .why{margin:0 0 4px;color:#2b2420;font-weight:600;line-height:1.6}
-  .soon{margin:0;font-size:13px;color:#b4481c;font-weight:700}
-  .opt{font-size:12px;font-weight:400;color:#958d80}
-  .sub{font-size:13px;font-weight:700;margin:12px 0 6px}
-  .chips{display:flex;flex-wrap:wrap;gap:6px}
-  .chips button{min-height:44px;padding:0 14px;border-radius:999px;border:1px solid #ded7ca;background:#fff;font-size:15px;font-family:inherit;cursor:pointer;color:inherit}
+  body header .brand .help-link{position:absolute;top:12px;right:12px;margin:0}
+  body header .brand img{height:76px;animation:pop .7s cubic-bezier(.34,1.56,.64,1) both}
+  main{flex:1;width:100%;max-width:520px;margin:0 auto;padding:0 20px 24px;display:flex;flex-direction:column}
+  .step{flex:1;display:flex;flex-direction:column;animation:slide .3s ease-out both}
+  .step[hidden]{display:none}
+  .bar{display:flex;align-items:center;gap:12px;height:56px}
+  .bar button{min-width:44px;min-height:44px;border:0;background:none;font-family:inherit;font-size:15px;color:#6e665b;cursor:pointer;padding:0}
+  .bar .back{font-size:24px;color:#2b2420}
+  .bar .prog{flex:1;height:4px;border-radius:2px;background:#ece6db;overflow:hidden}
+  .bar .prog i{display:block;height:100%;background:#2e5aac;transition:width .3s}
+  .bar .skip{visibility:hidden}
+  .bar .skip.on{visibility:visible}
+  body.dark .bar{display:none}
+  h1{margin:20px 0 10px;font-size:28px;line-height:1.35;color:#fff}
+  h2{margin:24px 0 8px;font-size:26px;line-height:1.35}
+  .why{margin:0 0 28px;font-size:15px;color:#6e665b;line-height:1.5}
+  .intro{text-align:center}
+  .intro .why{color:#c8d3ea}
+  .note{margin:auto 0 0;padding-top:24px;font-size:12px;line-height:1.6;color:#8e9abb;word-break:keep-all}
+  .opts{display:grid;gap:10px}
+  .opts button{min-height:60px;text-align:left;padding:12px 18px;border-radius:14px;border:1px solid #ded7ca;background:#fff;font-size:18px;font-family:inherit;cursor:pointer;color:inherit}
+  .opts button[aria-pressed=true]{border:2px solid #2e5aac;background:#eef3fc;font-weight:700}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:24px}
+  .chips button{min-height:52px;padding:0 18px;border-radius:999px;border:1px solid #ded7ca;background:#fff;font-size:17px;font-family:inherit;cursor:pointer;color:inherit}
   .chips button[aria-pressed=true]{background:#2e5aac;color:#fff;border-color:#2e5aac;font-weight:700}
-  .q h2{margin:0 0 4px;font-size:17px}
-  .why{margin:0 0 12px;font-size:13px;color:#6e665b}
-  .opts{display:grid;gap:8px}
-  .opts button{min-height:52px;text-align:left;padding:10px 14px;border-radius:12px;border:1px solid #ded7ca;background:#fff;font-size:16px;font-family:inherit;cursor:pointer;color:inherit}
-  .opts button small{display:block;font-size:12px;color:#6e665b;margin-top:2px}
-  .opts button[aria-pressed=true]{border:2px solid #f5b82e;background:#fff4d6;font-weight:700}
-  .go{width:100%;min-height:56px;border:0;border-radius:16px;background:#3a4767;color:#958d80;font-size:17px;font-weight:700;font-family:inherit;cursor:default}
-  .go.on{background:#f5b82e;color:#2b2420;cursor:pointer;animation:nudge .6s ease-out 2}  /* 둘 다 고르면 로고 노란색으로 바뀌며 확인을 누르게 유도 */
-  .hint{text-align:center;font-size:13px;color:#c8d3ea;margin:10px 0 0}
-  .browse{display:block;text-align:center;margin-top:12px;color:#f5b82e;font-size:14px;padding:12px}
-  body .disclaimer{background:transparent;border-top:1px solid #2f3d5f;color:#8e9abb}
+  .combo input{width:100%;min-height:56px;font-size:18px}
+  .go{width:100%;min-height:56px;margin-top:auto;border:0;border-radius:16px;background:#2e5aac;color:#fff;font-size:18px;font-weight:700;font-family:inherit;cursor:pointer;position:sticky;bottom:12px}
+  .intro .go{background:#f5b82e;color:#2b2420;margin-top:32px;position:static}
+  .browse{display:block;text-align:center;margin-top:8px;color:#f5b82e;font-size:14px;padding:12px}
+  body.dark .disclaimer{background:transparent;border-top:1px solid #2f3d5f;color:#8e9abb}
   @keyframes pop{0%{opacity:0;transform:scale(.4) rotate(-8deg)}70%{opacity:1}100%{transform:none}}
-  @keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
-  @keyframes nudge{50%{transform:scale(1.04)}}
-  @media (prefers-reduced-motion:reduce){*{animation:none!important}}
+  @keyframes slide{from{opacity:0;transform:translateX(24px)}to{opacity:1;transform:none}}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
-<body>
-<header>
-  <h1>이 집, 얼마면<br>합리적일까?</h1>
-  <p>최근 실거래와 반경 1km 주변 단지를 비교해, 그 가격이 몇 점짜리인지 보여드려요.</p>
-</header>
+<body class="dark">
+<header></header>
 <script src="brand.js?v=20261207b"></script>
 <main>
-  <section class="q area">
-    <h2>지금은 이 지역만 볼 수 있어요</h2>
-    <p class="why" id="areas"></p>
-    <p class="why">이름은 '이집어때'지만, 지금은 <b>아파트를 살 때(매매) 판단할 근거</b>만 다뤄요. 빌라·오피스텔, 전월세 계약 판단 등도 차차 넣을 예정이에요.</p>
-    <p class="soon">이 앱은 본인이 답답해서 만든 앱이며, 다른 지역은 여러분의 의견을 반영해 업데이트 예정입니다.</p>
+  <div class="bar"><button type="button" class="back" aria-label="이전 질문">←</button><div class="prog"><i></i></div><button type="button" class="skip">건너뛰기</button></div>
+
+  <section class="step intro" data-s="intro">
+    <h1>이 집, 얼마면<br>합리적일까?</h1>
+    <p class="why">실거래로 그 가격에 점수를 매겨 드려요.</p>
+    <button class="go" type="button" data-next>시작하기</button>
+    <a class="browse" href="map.html">그냥 지도부터 둘러보기 →</a>
+    <p class="note">현재는 수원, 오산, 화성의 아파트만 검색이 가능합니다. 제가 찾아보다 답답해서 만든 거니, 불편한 점은 알려주시면 바로 고치겠습니다 🙏</p>
   </section>
-  <section class="q">
-    <h2>1. 지금 어디 사세요?</h2>
-    <p class="why">사는 집을 알면 갈아타기 계산과 비교를 바로 그 집 기준으로 보여드려요.</p>
-    <div class="opts" id="home" role="group" aria-label="지금 사는 곳">
-      <button type="button" data-v="list" aria-pressed="false">이 지역 아파트에 살아요<small>단지 이름으로 찾아요 (초성도 돼요)</small></button>
-      <div id="pick" hidden></div>
-      <button type="button" data-v="other" aria-pressed="false">다른 지역 · 아파트 아닌 집에 살아요</button>
-      <button type="button" data-v="none" aria-pressed="false">집이 없어요 (전월세·무주택)</button>
-    </div>
+
+  <section class="step" data-s="home" hidden>
+    <h2>지금 어디 사세요?</h2>
+    <p class="why">갈아타기 계산을 이 집 기준으로 해 드려요.</p>
+    <div class="opts" data-k="home" role="group" aria-label="지금 사는 곳"></div>
   </section>
-  <section class="q">
-    <h2>2. 집 고를 때 뭘 보세요? <span class="opt">(건너뛰어도 돼요)</span></h2>
-    <p class="why">같은 단지라도 층·위치에 따라 가격이 달라요. 나중에 나에게 맞는 집을 골라 드릴 때 써요.</p>
-    <div class="sub">층은</div>
-    <div class="chips" data-k="floor" role="group" aria-label="좋아하는 층"></div>
-    <div class="sub">🚇 교통 <span class="opt">· 여러 개 골라도 돼요</span></div>
+
+  <section class="step" data-s="complex" hidden>
+    <h2>어느 단지예요?</h2>
+    <p class="why">초성으로도 찾을 수 있어요 (예: ㄷㅌ)</p>
+    <div id="pick"></div>
+  </section>
+
+  <section class="step" data-s="floor" hidden>
+    <h2>몇 층이 좋아요?</h2>
+    <p class="why">같은 단지라도 층마다 가격이 달라요.</p>
+    <div class="opts" data-k="floor" role="group" aria-label="좋아하는 층"></div>
+  </section>
+
+  <section class="step" data-s="transport" hidden>
+    <h2>교통은 뭐가<br>중요해요?</h2>
+    <p class="why">여러 개 골라도 돼요.</p>
     <div class="chips" data-k="transport" data-multi role="group" aria-label="교통에서 중요한 것"></div>
-    <div class="sub">🎒 아이·교육</div>
-    <div class="chips" data-k="edu" data-multi role="group" aria-label="교육에서 중요한 것"></div>
-    <div class="sub">🌳 생활·환경</div>
-    <div class="chips" data-k="life" data-multi role="group" aria-label="생활 환경에서 중요한 것"></div>
+    <button class="go" type="button" data-next>다음</button>
   </section>
-  <button class="go" id="go" type="button" disabled>시작하기</button>
-  <p class="hint" id="hint">1번만 고르면 시작할 수 있어요.</p>
-  <a class="browse" href="map.html">그냥 지도부터 둘러보기 →</a>
+
+  <section class="step" data-s="edu" hidden>
+    <h2>아이·교육은요?</h2>
+    <p class="why">여러 개 골라도 돼요.</p>
+    <div class="chips" data-k="edu" data-multi role="group" aria-label="교육에서 중요한 것"></div>
+    <button class="go" type="button" data-next>다음</button>
+  </section>
+
+  <section class="step" data-s="life" hidden>
+    <h2>생활환경은요?</h2>
+    <p class="why">여러 개 골라도 돼요. 나에게 맞는 집을 고를 때 써요.</p>
+    <div class="chips" data-k="life" data-multi role="group" aria-label="생활 환경에서 중요한 것"></div>
+    <button class="go" type="button" data-next>완료</button>
+  </section>
 </main>
 <script src="complexes.js?v=20261207a"></script><script src="combo.js?v=20261204b"></script>
 <script>
 // 첫 화면 답은 이 기기(localStorage 'profile')에만 저장한다. 서버로 보내지 않는다.
 // home·homeComplex는 갈아타기 계산(switch.js)의 '지금 집'을 미리 채우고, floor·transport·edu·life는 나중 온톨로지(선호 가중치)용으로 모아 둔다.
 const CHOICES = {
+  home: [['list', '이 지역 아파트에 살아요'], ['other', '다른 지역 · 아파트 아닌 집'], ['none', '집이 없어요 (전월세·무주택)']],
   floor: [['high', '고층'], ['mid', '중간층'], ['low', '저층'], ['any', '상관없어요']],
   // 교통: 대중교통형(역·광역버스)과 자차형(도로·주차)이 섞여 있어 출퇴근 수단을 따로 묻지 않아도 갈린다
   transport: [['station', '역세권'], ['bus', '광역버스'], ['road', '고속도로·IC'], ['parking', '주차 넉넉'], ['none', '크게 상관없어요']],
@@ -110,52 +129,61 @@ function toggle(list, v) {
 console.assert(JSON.stringify(toggle(['a', 'b'], 'c')) === '["a","b","c"]' && JSON.stringify(toggle(['a'], 'a')) === '[]'
   && JSON.stringify(toggle(['a'], 'none')) === '["none"]' && JSON.stringify(toggle(['none'], 'a')) === '["a"]', 'toggle');
 
-// 서비스 지역 = 자료가 있는 생활권(META.groups). '화성시 동탄구' → 시별로 묶어 '화성시 동탄·병점구'
-const byCity = {};
-Object.keys(META.groups).forEach(g => { const [city, gu] = g.split(' '); (byCity[city] = byCity[city] || []).push(gu); });
-document.getElementById('areas').textContent = Object.entries(byCity)
-  .map(([city, gus]) => gus[0] ? `${city} ${gus.map(g => g.replace(/구$/, '')).join('·')}구` : city).join(' / ') + ' 아파트';
-
-const go = document.getElementById('go'), hint = document.getElementById('hint'), pick = document.getElementById('pick');
-const homeLabel = () => prof.home === 'list' ? prof.homeComplex?.name : prof.home === 'other' ? '다른 지역·아파트 아닌 집' : '무주택';
-function draw() {
-  document.querySelectorAll('#home button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === prof.home));
-  pick.hidden = prof.home !== 'list';
-  document.querySelectorAll('.chips').forEach(box => {
-    const k = box.dataset.k, cur = prof[k];
-    box.innerHTML = CHOICES[k].map(([v, l]) => `<button type="button" data-v="${v}" aria-pressed="${Array.isArray(cur) ? cur.includes(v) : cur === v}">${esc(l)}</button>`).join('');
-  });
-  const ok = prof.home && (prof.home !== 'list' || prof.homeComplex);
-  go.disabled = !ok;
-  go.classList.toggle('on', ok);
-  hint.textContent = ok ? `지금 집: ${homeLabel()} · 시작하기를 눌러 주세요` : prof.home === 'list' ? '사는 단지를 찾아 골라 주세요.' : '1번만 고르면 시작할 수 있어요.';
+// 단계 이동은 주소 #이름으로 → 휴대폰 뒤로가기가 이전 질문으로 간다
+const ORDER = ['intro', 'home', 'complex', 'floor', 'transport', 'edu', 'life'];
+const cur = () => ORDER.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'intro';
+// 다음 단계: 단지 검색은 '이 지역 아파트'를 고른 사람만
+const nextOf = s => s === 'home' && prof.home !== 'list' ? 'floor' : ORDER[ORDER.indexOf(s) + 1];
+console.assert(nextOf('intro') === 'home' && nextOf('life') === undefined, 'nextOf');
+function next() {
+  const n = nextOf(cur());
+  if (n) location.hash = n; else finish();
 }
-const items = COMPLEXES.filter(c => c.type !== '분양권').map(c => ({ label: c.name, sub: c.address.replace(/^경기도 /, ''), group: c.group, ref: c }))
-  .sort((a, b) => a.group.localeCompare(b.group, 'ko') || a.label.localeCompare(b.label, 'ko'));
-const h = prof.homeComplex;
-combo(pick, { items, value: h ? items.find(i => i.ref.group === h.group && i.ref.address === h.address && i.ref.name === h.name) || null : null,
-  placeholder: '사는 단지 이름 검색', onPick: it => { prof.homeComplex = { group: it.ref.group, address: it.ref.address, name: it.ref.name }; draw(); } });
-document.getElementById('home').addEventListener('click', e => {
-  const b = e.target.closest('button[data-v]');
-  if (!b) return;
-  prof.home = b.dataset.v;
-  if (prof.home !== 'list') delete prof.homeComplex;
-  draw();
-  if (prof.home === 'list' && !prof.homeComplex) pick.querySelector('input').focus();
-});
-document.querySelectorAll('.chips').forEach(box => box.addEventListener('click', e => {
-  const b = e.target.closest('button');
-  if (!b) return;
-  const k = box.dataset.k, v = b.dataset.v;
-  prof[k] = 'multi' in box.dataset ? toggle(prof[k], v) : prof[k] === v ? null : v;
-  draw();
-}));
-go.addEventListener('click', () => {
+function finish() {
   prof.savedAt = new Date().toISOString().slice(0, 10);
   try { localStorage.setItem('profile', JSON.stringify(prof)); } catch {}
   const c = prof.homeComplex;
   location.href = c ? `map.html?${new URLSearchParams({ group: c.group, name: c.name })}` : 'map.html';  // 사는 단지가 있으면 지도에서 그 단지부터
-});
+}
+
+const items = COMPLEXES.filter(c => c.type !== '분양권').map(c => ({ label: c.name, sub: c.address.replace(/^경기도 /, ''), group: c.group, ref: c }))
+  .sort((a, b) => a.group.localeCompare(b.group, 'ko') || a.label.localeCompare(b.label, 'ko'));
+const h = prof.homeComplex, pick = document.getElementById('pick');
+combo(pick, { items, value: h ? items.find(i => i.ref.group === h.group && i.ref.address === h.address && i.ref.name === h.name) || null : null,
+  placeholder: '사는 단지 이름 검색', onPick: it => { prof.homeComplex = { group: it.ref.group, address: it.ref.address, name: it.ref.name }; next(); } });
+
+function draw() {
+  const s = cur();
+  // 사는 곳(필수)을 안 고르고 뒤 단계로 바로 들어오면 사는 곳부터
+  if (ORDER.indexOf(s) > 1 && (!prof.home || (s !== 'complex' && prof.home === 'list' && !prof.homeComplex))) {
+    location.replace('#' + (prof.home ? 'complex' : 'home'));
+    return;
+  }
+  document.body.classList.toggle('dark', s === 'intro');
+  document.querySelectorAll('.step').forEach(el => el.hidden = el.dataset.s !== s);
+  const n = ['home', 'floor', 'transport', 'edu', 'life'].indexOf(s === 'complex' ? 'home' : s) + 1;
+  document.querySelector('.prog i').style.width = `${n * 20}%`;
+  document.querySelector('.skip').classList.toggle('on', n > 1);  // 사는 곳은 필수, 선호만 건너뛰기
+  document.querySelectorAll('[data-k]').forEach(box => {
+    const k = box.dataset.k, v0 = prof[k];
+    box.innerHTML = CHOICES[k].map(([v, l]) => `<button type="button" data-v="${v}" aria-pressed="${Array.isArray(v0) ? v0.includes(v) : v0 === v}">${esc(l)}</button>`).join('');
+  });
+  if (s === 'complex' && !prof.homeComplex) pick.querySelector('input').focus();
+  scrollTo(0, 0);
+}
+
+document.querySelectorAll('[data-k]').forEach(box => box.addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  const k = box.dataset.k, v = b.dataset.v;
+  if ('multi' in box.dataset) { prof[k] = toggle(prof[k], v); draw(); return; }
+  prof[k] = v;  // 하나만 고르는 질문은 누르면 바로 다음으로
+  if (k === 'home' && v !== 'list') delete prof.homeComplex;
+  next();
+}));
+document.querySelectorAll('[data-next], .skip').forEach(b => b.addEventListener('click', next));
+document.querySelector('.back').addEventListener('click', () => history.back());
+addEventListener('hashchange', draw);
 draw();
 </script>
 </body>
