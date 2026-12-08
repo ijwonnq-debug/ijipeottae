@@ -31,10 +31,15 @@
   h2{margin:24px 0 8px;font-size:26px;line-height:1.35}
   .why{margin:0 0 28px;font-size:15px;color:#6e665b;line-height:1.5}
   .intro{text-align:center}
-  .intro .why{color:#c8d3ea}
+  .intro .why{color:#c8d3ea;margin-bottom:20px}
+  .pitch{margin:0 auto 10px;max-width:320px;font-size:15px;line-height:1.6;color:#fff;word-break:keep-all}
+  .pitch b{color:#f5b82e}
+  .pitch.soon{font-size:13px;color:#8e9abb}
   .note{margin:auto 0 0;padding-top:24px;font-size:12px;line-height:1.6;color:#8e9abb;word-break:keep-all}
+  .note a{color:#c8d3ea}
   .opts{display:grid;gap:10px}
   .opts button{min-height:60px;text-align:left;padding:12px 18px;border-radius:14px;border:1px solid #ded7ca;background:#fff;font-size:18px;font-family:inherit;cursor:pointer;color:inherit}
+  .opts button small{display:block;margin-top:2px;font-size:14px;font-weight:400;color:#6e665b}
   .opts button[aria-pressed=true]{border:2px solid #2e5aac;background:#eef3fc;font-weight:700}
   .chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:24px}
   .chips button{min-height:52px;padding:0 18px;border-radius:999px;border:1px solid #ded7ca;background:#fff;font-size:17px;font-family:inherit;cursor:pointer;color:inherit}
@@ -58,9 +63,12 @@
   <section class="step intro" data-s="intro">
     <h1>이 집, 얼마면<br>합리적일까?</h1>
     <p class="why">실거래로 그 가격에 점수를 매겨 드려요.</p>
+    <!-- 점수에 실제로 들어가는 건 평형·층·동까지. 역·학교·뷰는 선호만 받는 단계라 '준비 중'으로 쓴다 -->
+    <p class="pitch">같은 단지라도 <b>층·동마다 가격이 달라요.</b><br>그 차이까지 반영해 점수를 매겨요.</p>
+    <p class="pitch soon">역세권·학교·뷰처럼 숫자로 보기 어려운 것도, 내 기준에 맞춰 반영할 수 있게 준비하고 있어요.</p>
     <button class="go" type="button" data-next>시작하기</button>
     <a class="browse" href="map.html">그냥 지도부터 둘러보기 →</a>
-    <p class="note">현재는 수원, 오산, 화성의 아파트만 검색이 가능합니다. 제가 찾아보다 답답해서 만든 거니, 불편한 점은 알려주시면 바로 고치겠습니다 🙏</p>
+    <p class="note">현재는 수원, 오산, 화성의 아파트만 검색이 가능합니다. 제가 찾아보다 답답해서 만든 거니, 불편한 점은 <a href="mailto:ijwonnq@gmail.com">ijwonnq@gmail.com</a>으로 알려주시면 바로 고치겠습니다 🙏</p>
   </section>
 
   <section class="step" data-s="home" hidden>
@@ -107,7 +115,7 @@
 // 첫 화면 답은 이 기기(localStorage 'profile')에만 저장한다. 서버로 보내지 않는다.
 // home·homeComplex는 갈아타기 계산(switch.js)의 '지금 집'을 미리 채우고, floor·transport·edu·life는 나중 온톨로지(선호 가중치)용으로 모아 둔다.
 const CHOICES = {
-  home: [['list', '이 지역 아파트에 살아요'], ['other', '다른 지역 · 아파트 아닌 집'], ['none', '집이 없어요 (전월세·무주택)']],
+  home: [['list', '이 지역 아파트에 살아요', '수원 / 화성 / 오산'], ['other', '다른 지역 · 아파트 아닌 집'], ['none', '집이 없어요 (전월세·무주택)']],
   floor: [['high', '고층'], ['mid', '중간층'], ['low', '저층'], ['any', '상관없어요']],
   // 교통: 대중교통형(역·광역버스)과 자차형(도로·주차)이 섞여 있어 출퇴근 수단을 따로 묻지 않아도 갈린다
   transport: [['station', '역세권'], ['bus', '광역버스'], ['road', '고속도로·IC'], ['parking', '주차 넉넉'], ['none', '크게 상관없어요']],
@@ -166,7 +174,7 @@ function draw() {
   document.querySelector('.skip').classList.toggle('on', n > 1);  // 사는 곳은 필수, 선호만 건너뛰기
   document.querySelectorAll('[data-k]').forEach(box => {
     const k = box.dataset.k, v0 = prof[k];
-    box.innerHTML = CHOICES[k].map(([v, l]) => `<button type="button" data-v="${v}" aria-pressed="${Array.isArray(v0) ? v0.includes(v) : v0 === v}">${esc(l)}</button>`).join('');
+    box.innerHTML = CHOICES[k].map(([v, l, sub]) => `<button type="button" data-v="${v}" aria-pressed="${Array.isArray(v0) ? v0.includes(v) : v0 === v}">${esc(l)}${sub ? `<small>${esc(sub)}</small>` : ''}</button>`).join('');
   });
   if (s === 'complex' && !prof.homeComplex) pick.querySelector('input').focus();
   scrollTo(0, 0);
