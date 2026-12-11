@@ -32,6 +32,15 @@
   .law b{display:block;margin-bottom:2px}
   .law small{display:block;color:#6e665b;font-size:12px;margin-top:4px}
   .reset{min-height:44px;padding:0 16px;border-radius:12px;border:1px solid #b4481c;background:#fff;color:#b4481c;font-size:15px;font-family:inherit;cursor:pointer;margin-top:8px}
+  .mine{background:#fff;border:2px solid #2e5aac;border-radius:16px;padding:16px 18px;margin:0 0 12px}
+  .mine h2{margin:0 0 4px;font-size:18px;color:#1e2b4a}
+  .mine .row{margin-top:14px}
+  .mine .row>b{display:block;font-size:14px;color:#2e5aac;margin-bottom:6px}
+  .mine .home{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:15px}
+  .mine .home a{display:flex;align-items:center;min-height:44px;padding:0 12px;color:#2e5aac;font-weight:600;white-space:nowrap}
+  .mine .chips{display:flex;flex-wrap:wrap;gap:6px}
+  .mine .chips button{min-height:44px;padding:0 14px;border-radius:999px;border:1px solid #ded7ca;background:#fff;font-size:14px;font-family:inherit;color:inherit;cursor:pointer}
+  .mine .chips button[aria-pressed=true]{background:#2e5aac;border-color:#2e5aac;color:#fff;font-weight:700}
   .back{display:block;text-align:center;margin-top:16px;padding:12px;color:#2e5aac;font-weight:600}
   @media(max-width:600px){header{padding:16px}header h1{font-size:20px}}
 </style>
@@ -43,6 +52,11 @@
 </header>
 <script src="brand.js?v=20261207b"></script>
 <main>
+  <section class="mine" aria-labelledby="mineH">
+    <h2 id="mineH">⭐ 내 기준</h2>
+    <p class="muted">누르면 바로 저장돼요(이 기기에만). 지금 점수에는 <b>층</b>만 반영되고, 교통·교육·생활환경은 나중에 나에게 맞는 단지를 먼저 보여 드릴 때 쓰려고 모으고 있어요.</p>
+    <div id="mine"></div>
+  </section>
   <div class="summary">이집어때는 <b>공개된 실거래를 정리해 "이 가격이 최근 거래와 비교해 어느 정도인지"</b>를 보여주는 판단 자료입니다. 사라·사지 마라는 답이나 집값 예측은 드리지 않아요.</div>
   <nav class="toc" aria-label="도움말 목차">
     <a href="#start">처음 시작</a><a href="#score">점수 읽는 법</a><a href="#tips">이렇게 쓰세요</a><a href="#data">자료와 한계</a><a href="#legal">법적 고지</a><a href="#privacy">내 정보</a>
@@ -139,8 +153,30 @@
 
   <a class="back" href="index.html#intro">← 첫 화면으로</a>
 </main>
-<script src="fmt.js?v=20261204i"></script><script src="score.js?v=20261207b"></script>
+<script src="fmt.js?v=20261204i"></script><script src="score.js?v=20261207b"></script><script src="prefs.js?v=20261211a"></script>
 <script>
+// ⭐ 내 기준: 첫 화면에서 고른 답을 보여 주고 여기서 바로 바꾼다. 사는 단지는 검색이 필요해 첫 화면 질문으로 보낸다.
+const esc = s => String(s ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+const MINE = [['floor', '층'], ['transport', '교통'], ['edu', '아이·교육'], ['life', '생활환경']];
+const mine = document.getElementById('mine');
+function drawMine() {
+  const p = loadProfile(), home = CHOICES.home.find(c => c[0] === p.home);
+  const where = p.homeComplex ? p.homeComplex.name : home ? home[1] : '아직 안 골랐어요';
+  mine.innerHTML = `<div class="row"><b>사는 곳</b><div class="home"><span>${esc(where)}</span><a href="index.html#home">바꾸기 →</a></div></div>` +
+    MINE.map(([k, name]) => `<div class="row"><b>${name}</b><div class="chips" data-k="${k}" role="group" aria-label="${name}">${CHOICES[k].map(([v, l]) =>
+      `<button type="button" data-v="${v}" aria-pressed="${Array.isArray(p[k]) ? p[k].includes(v) : p[k] === v}">${esc(l)}</button>`).join('')}</div></div>`).join('');
+}
+mine.addEventListener('click', e => {
+  const b = e.target.closest('[data-v]');
+  if (!b) return;
+  const k = b.closest('[data-k]').dataset.k, v = b.dataset.v, p = loadProfile();
+  if (k === 'floor') { if (p.floor === v) delete p.floor; else p.floor = v; }  // 층은 하나만, 다시 누르면 해제
+  else p[k] = toggle(p[k], v);
+  saveProfile(p);
+  drawMine();
+});
+drawMine();
+
 // 숫자는 score.js(점수 자료)에서 바로 읽어, 자료를 새로 만들면 도움말도 따라 바뀌게 한다.
 const SM = window.SCORE_META;
 if (SM) {
@@ -162,6 +198,7 @@ if (SM) {
 document.getElementById('reset').addEventListener('click', () => {
   try { ['profile', 'recentReports', 'recentComplexes'].forEach(k => localStorage.removeItem(k)); } catch {}
   document.getElementById('resetMsg').textContent = '지웠어요. 첫 화면에서 다시 고를 수 있어요.';
+  drawMine();
 });
 // 다른 화면에서 #legal 같은 주소로 들어오면 그 칸을 펼친다
 const open = location.hash && document.querySelector(`details${location.hash}`);
