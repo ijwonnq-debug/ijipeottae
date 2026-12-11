@@ -13,7 +13,9 @@
   header h1{margin:0;font-size:22px}
   header p{margin:4px 0 0;color:#c8d3ea;font-size:13px}
   header{position:relative;z-index:30}  /* 검색 목록이 지도 위로 펼쳐지게 */
-  .search{margin:10px 0 2px;max-width:440px;color:#2b2420}
+  .search{display:flex;gap:6px;margin:10px 0 2px;max-width:440px;color:#2b2420}
+  #search{flex:1;min-width:0}
+  #ok{flex:0 0 auto;min-width:64px;min-height:44px;border:0;border-radius:10px;background:#f5b82e;color:#2b2420;font-size:15px;font-weight:700;font-family:inherit;cursor:pointer}
   .pick{position:absolute;right:24px;top:70px;font-size:13px;color:#c8d3ea}  /* 오른쪽 위는 도움말 버튼(brand.js) 자리 */
   .pick select{font-size:14px;padding:4px 8px;border-radius:8px;margin-left:6px}
   .wrap{display:grid;grid-template-columns:1fr 360px;height:calc(100vh - 74px)}
@@ -70,7 +72,7 @@
 <header>
   <h1 id="title">아파트 단지 지도</h1>
   <label class="pick">생활권 <select id="group"></select> · <a href="presale.html" target="_blank" rel="noopener" style="color:#fff">💰 분양권 프리미엄</a></label>
-  <div class="search"><div id="search"></div></div>
+  <div class="search"><div id="search"></div><button type="button" id="ok">확인</button></div>
   <p id="meta"></p>
 </header>
 <script src="brand.js?v=20261207b"></script>
@@ -81,7 +83,7 @@
   </aside>
 </div>
 
-<script src="complexes.js?v=20261207a"></script><script src="score.js?v=20261207b"></script><script src="fmt.js?v=20261204i"></script><script src="deals.js?v=20261207b"></script><script src="combo.js?v=20261211b"></script><!-- 자료를 새로 만들면 v 값을 바꿔 브라우저 캐시를 피한다 -->
+<script src="complexes.js?v=20261207a"></script><script src="score.js?v=20261207b"></script><script src="fmt.js?v=20261204i"></script><script src="deals.js?v=20261207b"></script><script src="combo.js?v=20261211c"></script><!-- 자료를 새로 만들면 v 값을 바꿔 브라우저 캐시를 피한다 -->
 <script src="kakao_config.js"></script>
 <script>
 const panel = document.getElementById('panel');
@@ -96,17 +98,27 @@ document.getElementById('title').textContent = '오산·화성·수원 아파트
 function showMeta() {
   const g = groupSel.value, M = META.groups[g], n = COMPLEXES.filter(c => c.group === g).length;
   document.getElementById('meta').textContent =
-    `${g} · 국토교통부 아파트 매매·전월세·분양권 실거래 ${M.period} · 단지 ${n}개(별 마커 = 분양권 단지) · 자료 생성 ${M.generatedAt} · 마커를 누르면 단지 정보가 나옵니다`;
+    `${g} · 국토교통부 아파트 매매·전월세·분양권 실거래 ${M.period} · 단지 ${n}개(별 마커 = 분양권 단지) · 자료 생성 ${M.generatedAt} · 마커를 누르고 확인을 누르면 단지 정보가 나옵니다`;
+  // 검색 목록: 지금 생활권을 맨 앞에, 나머지 생활권은 가나다순. 그 안은 단지 가나다순. (combo가 같은 배열을 보므로 제자리 정렬)
+  SEARCH_ITEMS.sort((a, b) => (b.group === g) - (a.group === g) || a.group.localeCompare(b.group, 'ko') || a.label.localeCompare(b.label, 'ko'));
 }
-showMeta();
 
 // 단지 이름 검색: 오산·화성·수원 전체에서 찾는다. 고르면 그 생활권으로 바꾸고 지도에서 단지로 이동해 정보를 띄운다.
-let focusComplex = c => showComplex(c);  // 지도가 아직 없을 때(키 없음 등)는 정보만 보여준다. startMap이 바꿔 끼운다.
+let focusComplex = (c, show = true) => { choose(c); if (show) showComplex(c); };  // 지도가 아직 없을 때(키 없음 등)는 정보만 보여준다. startMap이 바꿔 끼운다.
 const SEARCH_ITEMS = COMPLEXES.map(c => ({ ref: c, label: c.name, group: c.group, tag: c.type === '분양권' ? '분양권' : '',
   sub: `${c.address.split(' ').slice(-2).join(' ')}${c.median84 ? ` · 84㎡대 ${moneyEok(c.median84)}` : ''}` }))
-  .sort((a, b) => a.group.localeCompare(b.group, 'ko') || a.label.localeCompare(b.label, 'ko'));  // 생활권 ㄱㄴㄷ → 단지 ㄱㄴㄷ
+  ;
+// 마커·검색으로 고르면 입력란과 지도만 바꾸고, 아래 단지 정보는 '확인'을 눌러야 그린다(누를 때마다 다시 그리는 부담을 줄임).
+let chosen = null;
+const choose = c => { chosen = c; search.set(SEARCH_ITEMS.find(it => it.ref === c)); };
 const search = combo(document.getElementById('search'), { items: SEARCH_ITEMS, value: null,
-  placeholder: '🔍 단지 이름 검색 (예: 헤리티지, ㄷㅌ)', start: () => SEARCH_ITEMS.findIndex(it => it.group === groupSel.value), onPick: it => focusComplex(it.ref) });
+  placeholder: '🔍 단지 이름 검색 (예: 헤리티지, ㄷㅌ)', onPick: it => focusComplex(it.ref, false) });
+showMeta();
+document.getElementById('ok').addEventListener('click', () => {
+  if (!chosen) { document.querySelector('#search input').focus(); return; }
+  showComplex(chosen);
+  if (matchMedia('(max-width:800px)').matches) panel.scrollIntoView({ behavior: 'smooth' });  // 휴대폰은 정보가 지도 아래라 내려 준다
+});
 
 function showGuide(reason) {
   panel.innerHTML = `<div class="notice"><b>${esc(reason)}</b>
@@ -276,7 +288,7 @@ function startMap() {
         const pos = new kakao.maps.LatLng(result[0].y, result[0].x);
         const marker = new kakao.maps.Marker({ map: groupSel.value === g ? map : null, position: pos, title: c.name, zIndex: c.type === '분양권' ? 10 : 1,
           ...(c.type === '분양권' ? { image: starImage } : {}) });
-        kakao.maps.event.addListener(marker, 'click', () => { showComplex(c); map.panTo(pos); });
+        kakao.maps.event.addListener(marker, 'click', () => { choose(c); map.panTo(pos); });
         posOf.set(c, pos);
         state.markers.push(marker);
         state.bounds.extend(pos);
@@ -294,20 +306,23 @@ function startMap() {
     const st = loaded[g];
     if (st.done < st.markers.length + st.missing.length || st.done === 0) return;
     if (!st.bounds.isEmpty()) map.setBounds(st.bounds);
-    panel.innerHTML = recentLinks() + `<p><b>${esc(g)}: 지도에 단지 ${st.markers.length}개를 표시했습니다.</b><br>마커를 누르거나 위 검색칸에서 단지 이름을 찾으면 여기에 단지 정보가 나옵니다.</p>` +
+    panel.innerHTML = recentLinks() + `<p><b>${esc(g)}: 지도에 단지 ${st.markers.length}개를 표시했습니다.</b><br>마커를 누르거나 위 검색칸에서 단지를 고른 뒤 <b>확인</b>을 누르면 여기에 단지 정보가 나옵니다.</p>` +
       (st.missing.length ? `<p class="status">주소로 위치를 찾지 못한 단지 ${st.missing.length}개: ${st.missing.map(esc).join(', ')}</p>` : '');
-    if (pending && pending.group === g) { const c = pending; pending = null; goTo(c); }
+    if (pending && pending.group === g) { const c = pending; pending = null; goTo(c, pendingShow); }
   }
 
-  function goTo(c) {
+  function goTo(c, show = true) {
     const pos = posOf.get(c);
-    showComplex(c);
+    choose(c);
+    if (show) showComplex(c);
     if (pos) { map.setLevel(4); map.panTo(pos); }
-    else panel.insertAdjacentHTML('afterbegin', '<p class="status">⚠ 이 단지는 주소로 지도 위치를 찾지 못해 마커가 없습니다. 정보만 보여드립니다.</p>');
+    else if (show) panel.insertAdjacentHTML('afterbegin', '<p class="status">⚠ 이 단지는 주소로 지도 위치를 찾지 못해 마커가 없습니다. 정보만 보여드립니다.</p>');
   }
-  focusComplex = c => {
+  let pendingShow = true;  // 기다리던 단지로 이동할 때 정보까지 그릴지 (검색에서 고른 건 확인을 기다림)
+  focusComplex = (c, show = true) => {
+    choose(c); pendingShow = show;
     if (c.group !== groupSel.value) { groupSel.value = c.group; showMeta(); pending = c; showGroup(c.group); }
-    else if (loaded[c.group] && loaded[c.group].done === loaded[c.group].markers.length + loaded[c.group].missing.length && loaded[c.group].done) goTo(c);
+    else if (loaded[c.group] && loaded[c.group].done === loaded[c.group].markers.length + loaded[c.group].missing.length && loaded[c.group].done) goTo(c, show);
     else pending = c;
   };
 
@@ -315,7 +330,7 @@ function startMap() {
   const want = new URLSearchParams(location.search).get('name');  // ?name=단지명 으로 열면 그 단지로 바로 이동
   const part = want ? SEARCH_ITEMS.filter(it => comboMatch(it, want)) : [];  // 정확한 이름이 없으면 한 곳만 맞을 때 그 단지
   const hit = want && (SEARCH_ITEMS.find(it => it.label === want) || (part.length === 1 ? part[0] : null));
-  if (hit) { search.set(hit); groupSel.value = hit.ref.group; showMeta(); pending = hit.ref; }
+  if (hit) { choose(hit.ref); groupSel.value = hit.ref.group; showMeta(); pending = hit.ref; }
   showGroup(groupSel.value);
 }
 
