@@ -33,6 +33,7 @@
   .card .k{font-size:12px;color:#6e665b}
   .card .v{font-size:26px;font-weight:700;margin:4px 0}
   .up{color:#c2410c}.down{color:#2563eb}
+  .card .to{font-size:13px;margin:0 0 6px;line-height:1.5}
   .card .why{font-size:12px;color:#6e665b;line-height:1.5}
   svg text{font-size:11px;fill:#6e665b}
   .muted{color:#958d80}
@@ -79,7 +80,7 @@
 <script src="brand.js?v=20261207b"></script>
 <main id="main"></main>
 
-<script src="valuation.js?v=20261204c"></script><script src="rules.js?v=20261205a"></script><script src="chart.js?v=20261204k"></script><script src="fmt.js?v=20261204i"></script><script src="complexes.js?v=20261207a"></script><script src="score.js?v=20261207b"></script><script src="deals.js?v=20261211a"></script><script src="momentum.js?v=20261211a"></script><script src="presale.js?v=20261204k"></script><script src="combo.js?v=20261211c"></script><script src="switch.js?v=20261211a"></script><!-- 자료를 새로 만들면 v 값을 바꿔 브라우저 캐시를 피한다 -->
+<script src="valuation.js?v=20261204c"></script><script src="rules.js?v=20261205a"></script><script src="chart.js?v=20261204k"></script><script src="fmt.js?v=20261204i"></script><script src="complexes.js?v=20261207a"></script><script src="score.js?v=20261207b"></script><script src="deals.js?v=20261211b"></script><script src="momentum.js?v=20261211b"></script><script src="presale.js?v=20261204k"></script><script src="combo.js?v=20261211c"></script><script src="switch.js?v=20261211a"></script><!-- 자료를 새로 만들면 v 값을 바꿔 브라우저 캐시를 피한다 -->
 <script>
 // 지금은 모든 기능 무료(배포 우선). 비율 추이 긴 기간: shortcut: 데이터 5년치뿐, 10년치 받으면 10으로
 const LONG_YEARS = 5;
@@ -150,22 +151,31 @@ function ladderSection() {
       <span class="lbar"><span style="width:${r[2] / max * 100}%;background:${me ? '#c2410c' : '#a9b8da'}"></span></span>
       <span class="lval">${won(r[2])}</span></div>`;
   }).join('');
-  const ghost = peer ? `<p class="desc" style="margin-top:12px">비교 기준 · <b>같은 생활권·같은 연식대(준공 ±${M.peerYears}년) ${peer.count}개 단지 중위 평당가: ${won(peer.pp)}</b> → 이 단지는 그보다 ${signed((C.pp / peer.pp - 1) * 100)} 위치</p>` : '';
+  const ghost = peer ? `<p class="desc" style="margin-top:12px">비교 기준 · <b>같은 생활권·같은 연식대(준공 ±${M.peerYears}년) ${peer.count}개 단지 평균적인 평당가: ${won(peer.pp)}</b> → 이 단지는 그보다 ${signed((C.pp / peer.pp - 1) * 100)} 위치</p>` : '';
   return section(0, '가격 사다리', `${esc(C.group)}에서 최근 12개월 거래 5건 이상인 ${L.length}개 단지를 전용 평당가 순으로 세웠습니다. <b>${L.length}개 중 ${i + 1}위</b>입니다.`, body + ghost);
 }
 
-function scenarioCard(title, s, why) {
+// 카드: 제목 → 큰 % (지금 가격에서 그 수준까지 몇 % 차이) → 그 수준의 평당가 → 근거.
+// to = 그 시나리오의 평당가, from = 지금 평당가(같은 기준끼리 비교한 값)
+function scenarioCard(title, s, why, to, from) {
   if (!s) return `<div class="card"><div class="k">${title}</div><div class="v muted">-</div><div class="why">표본이 부족해 계산하지 않았습니다.</div></div>`;
-  return `<div class="card"><div class="k">${title}</div><div class="v">${signed(s.upside)}</div><div class="why">${why}</div></div>`;
+  const way = s.upside > 0 ? '오른' : s.upside < 0 ? '내린' : '같은';
+  return `<div class="card"><div class="k">${title}</div><div class="v">${signed(s.upside)}</div>
+    ${to ? `<div class="to">지금 ${won(from)}에서 ${s.upside ? `${Math.abs(pct(s.upside))}% ${way}` : '그대로인'} <b>${won(to)}</b></div>` : ''}
+    <div class="why">${why}</div></div>`;
 }
 
 function ratioSection(minTier, years) {
   const win = windowed(C.series, years), s = C.scenarios[`ratio${years}`];
   return section(minTier, `상대가격 비율 추이 · 최근 ${years}년`,
-    `이 단지 평당가가 ${esc(C.group)} 평균보다 몇 % 높거나 낮게 거래됐는지 분기별로 그렸습니다. 0%가 ${esc(C.group)} 평균, 빨간 점선은 이 기간의 평소 수준입니다.`,
-    lineChart(win.map(r => [r[0], (r[2] - 1) * 100]), { avg: s ? (s.avg - 1) * 100 : undefined, avgLabel: `${years}년 평소`, fmt: v => `${pct(v) > 0 ? '+' : ''}${pct(v)}%` }) +
-    `<div class="cards" style="margin-top:12px">${scenarioCard(`${years}년 평소 수준으로 돌아가면`, s,
-      s ? `지금 ${vsText(C.latest[2], '지역 평균')} → ${years}년 평소에는 ${vsText(s.avg, '지역 평균')} (분기 ${s.points}개 기준). 지역 전체 가격이 그대로일 때의 차이입니다.` : '')}</div>`);
+    `이 단지 평당가가 ${esc(C.group)} 평균보다 몇 % 높거나 낮게 거래됐는지 분기별로 그렸습니다. 0%가 ${esc(C.group)} 평균, 빨간 점선은 이 기간의 평균입니다.`,
+    lineChart(win.map(r => [r[0], (r[2] - 1) * 100]), { avg: s ? (s.avg - 1) * 100 : undefined, avgLabel: `${years}년 평균`, fmt: v => `${pct(v) > 0 ? '+' : ''}${pct(v)}%` }) +
+    `<div class="cards" style="margin-top:12px">${scenarioCard(`최근 ${years}년 평균 가격으로 산다면`, s, ratioWhy(s, years), s && C.latest[1] * (1 + s.upside / 100), C.latest?.[1])}</div>`);
+}
+// 평균 수준 카드 근거: 지역 시세 대비 위치(지금 vs 그 기간 평균). 지역 전체 시세는 그대로라고 볼 때.
+function ratioWhy(s, years) {
+  const how = r => { const d = pct((r - 1) * 100); return d ? `${esc(C.group)} 평균보다 ${Math.abs(d)}% ${d > 0 ? '높게' : '낮게'}` : `${esc(C.group)} 평균과 비슷하게`; };
+  return s ? `이 단지는 최근 ${years}년 동안 보통 ${how(s.avg)} 거래됐는데, 지금은 ${how(C.latest[2])} 거래돼요. ${years}년 평균만큼의 위치라면 이 가격이에요(${esc(C.group)} 전체 시세는 지금 그대로라고 볼 때 · 분기 ${s.points}개 기준).` : '';
 }
 
 // 갈아타기·규제·필수 확인(내 조건) 계산은 switch.js (분양권 화면과 같이 씀). 옮겨 갈 단지 = 이 리포트 단지.
@@ -180,7 +190,7 @@ function summaryLine() {
   const nowTxt = d === 0 ? `${esc(C.group)} 평균과 비슷하게` : `${esc(C.group)} 평균보다 <b>${Math.abs(d)}% ${d > 0 ? '높게' : '낮게'}</b>`;
   if (avg == null) return `이 단지는 ${rank}지금 ${nowTxt} 거래됩니다.`;
   const u = pct((avg - 1) * 100), gap = d - u;
-  const usual = Math.abs(gap) < 2 ? '평소와 비슷한 수준입니다' : `평소(${u > 0 ? '+' : ''}${u}%)보다 ${gap > 0 ? '높은' : '낮은'} 편입니다`;
+  const usual = Math.abs(gap) < 2 ? '최근 평균과 비슷한 수준입니다' : `최근 평균(${u > 0 ? '+' : ''}${u}%)보다 ${gap > 0 ? '높은' : '낮은'} 편입니다`;
   return `이 단지는 ${rank}지금 ${nowTxt} 거래되어 ${usual}.`;
 }
 
@@ -200,11 +210,11 @@ function render() {
     ${momLine(C)}
     ${ladderSection()}
     ${dealsSection()}
-    ${section(1, '상승 시나리오 (조건부)', '예측이 아닙니다. "과거 패턴이 반복되면 이 정도"라는 계산이며, 각 숫자 아래에 근거를 적었습니다.',
+    ${section(1, '가격 시나리오 (조건부)', `예측이 아니라 <b>"과거의 어떤 가격 수준이 다시 나온다면"</b>을 계산한 거예요. 큰 숫자 %는 <b>지금 가격에서 그 수준까지 몇 % 차이</b>인지예요. 예를 들어 <b>+10%</b>면 지금 5억 원짜리가 5억 5천만 원인 수준, <b>−10%</b>면 4억 5천만 원인 수준이에요. 가격은 전용면적 3.3㎡(1평)당 가격이라 평형이 달라도 비교돼요.`,
       `<div class="cards">
-        ${scenarioCard('전고점을 회복하면', s.peak, s.peak ? `${G.from}~${G.to} 분기 최고 ${won(s.peak.pp)}(${s.peak.quarter}) vs 최근 ${won(C.latest[1])}(${C.latest[0]})` : '')}
-        ${scenarioCard('최근 3년 평소 수준으로 돌아가면', s.ratio3, s.ratio3 ? `지금 ${vsText(C.latest[2], '지역 평균')} → 3년 평소에는 ${vsText(s.ratio3.avg, '지역 평균')}` : '')}
-        ${scenarioCard(`같은 연식대 단지 수준이 되면`, s.peer, s.peer ? `준공 ±${M.peerYears}년 ${s.peer.count}개 단지 최근 12개월 중위 ${won(s.peer.pp)}. 세대수·역 거리는 아직 반영 전.` : '')}
+        ${scenarioCard('전고점(가장 비쌌던 때)을 회복하면', s.peak, s.peak ? `${G.from}~${G.to} 중 이 단지가 가장 비싸게 거래된 분기는 ${s.peak.quarter}(${won(s.peak.pp)})예요. 최근(${C.latest[0]})은 ${won(C.latest[1])}이에요.${s.peak.quarter === C.latest[0] ? ' 지금이 이 기간 가장 비싼 수준이라 0%예요.' : ''}` : '', s.peak?.pp, C.latest?.[1])}
+        ${scenarioCard('최근 3년 평균 가격으로 산다면', s.ratio3, ratioWhy(s.ratio3, 3), s.ratio3 && C.latest[1] * (1 + s.ratio3.upside / 100), C.latest?.[1])}
+        ${scenarioCard(`비슷한 연식 단지들 평균 가격이라면`, s.peer, s.peer ? `${esc(C.group)}에서 준공 ±${M.peerYears}년인 ${s.peer.count}개 단지의 최근 1년 평균적인 평당가(가운데 값)는 ${won(s.peer.pp)}이에요. 이 단지가 그만큼이라면의 차이예요. 세대수·역 거리는 아직 반영 전이에요.` : '', s.peer?.pp, C.pp)}
       </div>`)}
     ${ratioSection(1, 3)}
     ${ratioSection(2, LONG_YEARS)}

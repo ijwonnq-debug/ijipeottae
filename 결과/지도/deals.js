@@ -61,19 +61,19 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   .tag{font-size:11px;color:#b4481c}
 </style>`);
 
-// 최근 1년 가격 변화(momentum.js, 분석/상승속도.py): 고정 기간 '최근 2분기 vs 1년 전 같은 2분기', 같은 단지끼리 비교한 중간값.
-// 판단 말(과열·거품 등) 없이 숫자와 순위만 보여 준다. 단지 값이 없으면(분기 거래 부족) 생활권 중간값을 쓴다.
+// 최근 1년 가격 변화(momentum.js, 분석/상승속도.py): 고정 기간 '최근 2분기 vs 1년 전 같은 2분기', 같은 단지끼리 비교한 평균.
+// 판단 말(과열·거품 등) 없이 숫자와 순위만 보여 준다. 단지 값이 없으면(분기 거래 부족) 생활권 평균을 쓴다.
 const momPct = r => `${r >= 1 ? '+' : '−'}${Math.abs(Math.round((r - 1) * 100))}%`;
 console.assert(momPct(1.328) === '+33%' && momPct(0.977) === '−2%', 'momPct');
 const momQ = qs => `${qs[0].slice(2, 4)}년 ${qs[0].slice(5)}~${qs[1].slice(5)}분기`;
 function momRatio(c) {
   const M = window.MOMENTUM, r = M?.complexes[c.address], g = M?.groups[c.group];
-  return r ? { r, who: '이 단지' } : g ? { r: g.chg, who: `${c.group} 중간` } : null;
+  return r ? { r, who: '이 단지' } : g ? { r: g.chg, who: `${c.group} 평균` } : null;
 }
 function momLine(c) {
   const M = window.MOMENTUM, g = M?.groups[c.group];
   if (!g) return '';
   const own = M.complexes[c.address];
-  return `<p class="mom">📈 ${esc(c.group)} 최근 1년 <b>${momPct(g.chg)}</b> · ${M.meta.groupsN}개 생활권 중 ${g.rank}위 (전체 중간 ${momPct(M.meta.median)})${own ? ` · 이 단지 <b>${momPct(own)}</b>` : ''}
-    <small>${momQ(M.meta.ago)} → ${momQ(M.meta.now)} 같은 단지 평당가 변화의 중간값 · 지난 사실이고 앞으로를 뜻하지 않아요</small></p>`;
+  return `<p class="mom">📈 ${esc(c.group)} 최근 1년 <b>${momPct(g.chg)}</b> · ${M.meta.groupsN}개 생활권 중 ${g.rank}위 (3개 시 평균 ${momPct(M.meta.mean)})${own ? ` · 이 단지 <b>${momPct(own)}</b>` : ''}
+    <small>${momQ(M.meta.ago)} → ${momQ(M.meta.now)} 같은 단지 평당가가 1년 동안 변한 비율의 평균 · 지난 사실이고 앞으로를 뜻하지 않아요</small></p>`;
 }

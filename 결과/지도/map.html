@@ -90,7 +90,7 @@
   </aside>
 </div>
 
-<script src="complexes.js?v=20261207a"></script><script src="score.js?v=20261207b"></script><script src="fmt.js?v=20261204i"></script><script src="deals.js?v=20261211a"></script><script src="momentum.js?v=20261211a"></script><script src="combo.js?v=20261211c"></script><!-- 자료를 새로 만들면 v 값을 바꿔 브라우저 캐시를 피한다 -->
+<script src="complexes.js?v=20261207a"></script><script src="score.js?v=20261207b"></script><script src="fmt.js?v=20261204i"></script><script src="deals.js?v=20261211b"></script><script src="momentum.js?v=20261211b"></script><script src="combo.js?v=20261211c"></script><!-- 자료를 새로 만들면 v 값을 바꿔 브라우저 캐시를 피한다 -->
 <script src="kakao_config.js"></script>
 <script>
 const panel = document.getElementById('panel');
@@ -171,7 +171,7 @@ function ladderHtml(c, a, b, d) {
     ${m ? `<p class="sc-then">1년 전 시세(${esc(m.who)} 1년 ${momPct(m.r)})로 대 보면 이 가격은 <b>${scoreOf(f / m.r, f)}점</b>이에요. 1년 전 100점 가격은 어림잡아 ${money(f / m.r)}이었어요.</p>` : ''}
     ${b ? `<p class="sc-basis">층: ${b === '중층' ? `같은 생활권에서 중층은 층 기준값이에요.` : diff ? `${esc(c.group)}에서 ${b}은 중층보다 보통 ${Math.abs(diff)}% ${diff < 0 ? '낮게' : '높게'} 거래돼 반영했어요.` : `${esc(c.group)}에서 ${b}은 중층과 거의 같게 거래돼요.`}</p>` : ''}
     ${d ? `<p class="sc-basis">동: ${esc(d)}동은 같은 평형·같은 층 기준으로 이 단지 평균보다 ${signedPct(dp).replace(/^[+−]/, '')} ${dp > 0 ? '높게' : '낮게'} 거래돼 반영했어요.</p>` : ''}
-    <p class="sc-basis">${s.n[a] ? `기준: 이 평형 ${ym(M.recentFrom)}~${ym(M.recentTo)} 거래 ${s.n[a]}건의 중간 가격 + 반경 ${M.radiusKm}km 주변 단지` : `${ym(M.recentFrom)}~${ym(M.recentTo)} 이 평형 거래가 없어 반경 ${M.radiusKm}km 주변 단지와 연식·평형으로 계산했어요`}</p>
+    <p class="sc-basis">${s.n[a] ? `기준: 이 평형 ${ym(M.recentFrom)}~${ym(M.recentTo)} 거래 ${s.n[a]}건의 평균적인 가격 + 반경 ${M.radiusKm}km 주변 단지` : `${ym(M.recentFrom)}~${ym(M.recentTo)} 이 평형 거래가 없어 반경 ${M.radiusKm}km 주변 단지와 연식·평형으로 계산했어요`}</p>
     ${rows.map((r, i) => `<div class="lrow b${i}"><b>${r[0]}</b><span>${r[1]}</span><small>${r[2]}</small></div>`).join('')}`;
 }
 
@@ -255,7 +255,7 @@ function showComplex(c) {
     : '최근 1년간 거래가 없습니다.';
   const areaList = areas.length ? `<div class="areas"><div class="areas-h">평형별 거래 · 최근 1년(${esc(META_G.period)}${presale ? ', 입주권 제외' : ''}) · 큰 평형부터</div>
     ${areas.map(a => `<div class="arow${a === top ? ' top' : ''}"><span>전용 ${a[0]}㎡</span><span>${a[1]}건</span><span>평균 ${money(a[2])}${a[3] ? '<sup class="muted">*</sup>' : ''}</span></div>`).join('')}
-    ${areas.some(a => a[3]) ? '<p class="odd-note">* 같은 평형 중간 가격보다 20% 넘게 싸거나 비싼 이상거래는 평균에서 뺐어요(건수에는 포함).</p>' : ''}</div>` : '';
+    ${areas.some(a => a[3]) ? '<p class="odd-note">* 같은 평형 평균적인 가격보다 20% 넘게 싸거나 비싼 이상거래는 평균에서 뺐어요(건수에는 포함).</p>' : ''}</div>` : '';
   remember(c);
   panel.innerHTML = `${recentLinks(c)}
     <div class="summary">${line}</div>
