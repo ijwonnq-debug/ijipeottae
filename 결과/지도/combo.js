@@ -1,5 +1,5 @@
 // 검색되는 드롭다운(콤보박스). <select> 대신 쓴다. 한글 검색용: 띄어쓰기 무시, 초성 검색(ㄷㅌ → 동탄), 한글 조합 중 Enter 무시.
-// 사용: combo(부모요소, { items: [{ label, sub, group, tag }], value: items 중 하나, onPick: item => {}, placeholder })
+// 사용: combo(부모요소, { items: [{ label, sub, group, tag }], value: items 중 하나, onPick: item => {}, placeholder, start: () => 고른 값이 없을 때 처음 가리킬 순번 })
 // 클릭하면 전체 목록 → 입력하면 바로 거름 → 클릭 또는 ↑↓ + Enter로 고름 → Esc·바깥 클릭이면 원래 값으로 돌아감.
 
 const CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
@@ -45,9 +45,10 @@ function combo(host, opt) {
   }
   function open() {
     if (!list.hidden) return;
-    active = Math.max(0, opt.items.indexOf(value));
+    active = Math.max(0, value ? opt.items.indexOf(value) : opt.start ? opt.start() : 0);  // 고른 게 없으면 start(예: 지금 생활권 첫 단지)부터
     list.hidden = false; input.setAttribute('aria-expanded', 'true');
     draw();
+    if (!value && opt.start) { const o = list.querySelector('[aria-selected=true]'); if (o) list.scrollTop = (o.previousElementSibling || o).offsetTop; }  // 생활권 제목이 맨 위에 오게
     input.select();  // 바로 타이핑하면 검색어로 바뀐다
   }
   function close(restore = true) {

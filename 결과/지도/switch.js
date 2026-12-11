@@ -5,7 +5,7 @@
 // 옮겨 갈 단지 = switchInit()으로 받은 단지(리포트·분양권 화면에서 지금 보는 단지)로 채워 둔다(바꿀 수 있음). 지금 집은 사용자가 먼저 종류를 고른다:
 // 오산·화성·수원 아파트(검색) / 다른 지역 집·아파트 아닌 집(시세 자료 없음 → 가격·규제 여부 직접) / 집 없음(무주택 계산).
 const SW_V = window.VALUATION;
-const GROUP_ORDER = Object.keys(SW_V.meta.groups);
+const GROUP_ORDER = Object.keys(SW_V.meta.groups).sort((a, b) => a.localeCompare(b, 'ko'));  // 생활권 ㄱㄴㄷ 순
 const PICK = SW_V.complexes.filter(c => c.series.length >= 4)
   .sort((a, b) => GROUP_ORDER.indexOf(a.group) - GROUP_ORDER.indexOf(b.group) || a.name.localeCompare(b.name, 'ko'));
 const PAIR = { home: null, cur: null, to: null, curAdj: null };  // home: 'list' | 'other' | 'none', curAdj: 다른 지역 집이 규제지역인지 'yes'|'no'|'unknown'

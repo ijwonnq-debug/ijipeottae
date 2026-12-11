@@ -81,7 +81,7 @@
   </aside>
 </div>
 
-<script src="complexes.js?v=20261207a"></script><script src="score.js?v=20261207b"></script><script src="fmt.js?v=20261204i"></script><script src="deals.js?v=20261207b"></script><script src="combo.js?v=20261204b"></script><!-- 자료를 새로 만들면 v 값을 바꿔 브라우저 캐시를 피한다 -->
+<script src="complexes.js?v=20261207a"></script><script src="score.js?v=20261207b"></script><script src="fmt.js?v=20261204i"></script><script src="deals.js?v=20261207b"></script><script src="combo.js?v=20261211b"></script><!-- 자료를 새로 만들면 v 값을 바꿔 브라우저 캐시를 피한다 -->
 <script src="kakao_config.js"></script>
 <script>
 const panel = document.getElementById('panel');
@@ -104,9 +104,9 @@ showMeta();
 let focusComplex = c => showComplex(c);  // 지도가 아직 없을 때(키 없음 등)는 정보만 보여준다. startMap이 바꿔 끼운다.
 const SEARCH_ITEMS = COMPLEXES.map(c => ({ ref: c, label: c.name, group: c.group, tag: c.type === '분양권' ? '분양권' : '',
   sub: `${c.address.split(' ').slice(-2).join(' ')}${c.median84 ? ` · 84㎡대 ${moneyEok(c.median84)}` : ''}` }))
-  .sort((a, b) => GROUPS.indexOf(a.group) - GROUPS.indexOf(b.group) || a.label.localeCompare(b.label, 'ko'));
+  .sort((a, b) => a.group.localeCompare(b.group, 'ko') || a.label.localeCompare(b.label, 'ko'));  // 생활권 ㄱㄴㄷ → 단지 ㄱㄴㄷ
 const search = combo(document.getElementById('search'), { items: SEARCH_ITEMS, value: null,
-  placeholder: '🔍 단지 이름 검색 (예: 헤리티지, ㄷㅌ)', onPick: it => focusComplex(it.ref) });
+  placeholder: '🔍 단지 이름 검색 (예: 헤리티지, ㄷㅌ)', start: () => SEARCH_ITEMS.findIndex(it => it.group === groupSel.value), onPick: it => focusComplex(it.ref) });
 
 function showGuide(reason) {
   panel.innerHTML = `<div class="notice"><b>${esc(reason)}</b>
