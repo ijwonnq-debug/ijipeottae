@@ -128,6 +128,9 @@ let prof = {};
 try { prof = JSON.parse(localStorage.getItem('profile')) || {}; } catch {}
 for (const k of ['transport', 'edu', 'life']) prof[k] = prof[k] || [];
 delete prof.priorities; delete prof.commute;  // 2026-12-07 첫 버전 키 (카테고리로 바뀜)
+const mapUrl = () => { const c = prof.homeComplex; return c ? `map.html?${new URLSearchParams({ group: c.group, name: c.name })}` : 'map.html'; };  // 사는 단지가 있으면 지도에서 그 단지부터
+// 두 번째부터는 질문을 건너뛰고 바로 지도로. 답을 다시 고르려면 index.html#home (사용 방법 화면에 링크)
+if (prof.savedAt && !location.hash) location.replace(mapUrl());
 
 // 여러 개 고르는 칸: '상관없음(none)'은 다른 것과 함께 고를 수 없다
 function toggle(list, v) {
@@ -150,8 +153,7 @@ function next() {
 function finish() {
   prof.savedAt = new Date().toISOString().slice(0, 10);
   try { localStorage.setItem('profile', JSON.stringify(prof)); } catch {}
-  const c = prof.homeComplex;
-  location.href = c ? `map.html?${new URLSearchParams({ group: c.group, name: c.name })}` : 'map.html';  // 사는 단지가 있으면 지도에서 그 단지부터
+  location.href = mapUrl();
 }
 
 const items = COMPLEXES.filter(c => c.type !== '분양권').map(c => ({ label: c.name, sub: c.address.replace(/^경기도 /, ''), group: c.group, ref: c }))
