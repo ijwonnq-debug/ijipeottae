@@ -57,7 +57,7 @@
         <li><b>이집어때 스코어</b>: 평형과 층(차이가 뚜렷한 동이 있으면 동도)을 고르면 "얼마에 사면 몇 점인지" 가격 구간이 나와요.</li>
         <li><b>최근 3개월 거래</b>: 실제 거래마다 몇 점짜리 가격이었는지 붙어 있어요. <b>!</b> 표시는 같은 평형·층 시세보다 20% 넘게 벗어난 거래예요(가족 간 거래·급매 등일 수 있어요).</li>
         <li><b>상대가치 리포트</b>: 지도에서 "📊 상대가치 리포트 보기"를 누르면 지역 안 순위(가격 사다리), 과거 패턴 기준 시나리오, 갈아타기 계산이 나와요.</li>
-        <li><b>최근 본 단지 탭</b>: 리포트 위쪽 탭을 누르면 전에 본 단지로 바로 바뀌어요. 지도에도 "최근 본 리포트"로 떠요. 갈아타기에서 고른 지금 집은 그대로 남아서 단지만 바꿔 비교할 수 있어요.</li>
+        <li><b>최근 본 단지 탭</b>: 리포트 위쪽 탭을 누르면 전에 본 단지로 바로 바뀌어요. 지도 위쪽 "최근 검색 단지"에는 지도에서 본 단지가 쌓이고, 누르면 그 단지로 바로 가요. 갈아타기에서 고른 지금 집은 그대로 남아서 단지만 바꿔 비교할 수 있어요.</li>
         <li><b>분양권 프리미엄</b>: 지도 위쪽 "💰 분양권 프리미엄"에서 분양가 대비 웃돈 추이를 봐요.</li>
       </ol>
     </div>
@@ -159,7 +159,7 @@ if (SM) {
   }
 }
 document.getElementById('reset').addEventListener('click', () => {
-  try { ['profile', 'recentReports'].forEach(k => localStorage.removeItem(k)); } catch {}
+  try { ['profile', 'recentReports', 'recentComplexes'].forEach(k => localStorage.removeItem(k)); } catch {}
   document.getElementById('resetMsg').textContent = '지웠어요. 첫 화면에서 다시 고를 수 있어요.';
 });
 // 다른 화면에서 #legal 같은 주소로 들어오면 그 칸을 펼친다
