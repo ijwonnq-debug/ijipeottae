@@ -3,6 +3,9 @@
   "target": {
     "namespace": "android_app",
     "package_name": "dev.workers.ijwonnq.ijipeottae.twa",
-    "sha256_cert_fingerprints": ["7A:00:77:0E:F1:CD:B3:31:81:2B:51:5E:4A:53:4B:0A:9D:C6:D3:72:87:B8:AB:6A:0D:5D:11:44:E6:AF:C8:B2"]
+    "sha256_cert_fingerprints": [
+      "7A:00:77:0E:F1:CD:B3:31:81:2B:51:5E:4A:53:4B:0A:9D:C6:D3:72:87:B8:AB:6A:0D:5D:11:44:E6:AF:C8:B2",
+      "CE:AB:C2:72:E1:C7:4F:E5:9A:07:09:7D:7D:B4:0A:08:E8:7A:A2:48:92:CA:95:02:35:5F:66:25:1A:08:66:D9"
+    ]
   }
 }]
