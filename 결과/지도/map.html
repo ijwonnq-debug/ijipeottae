@@ -54,6 +54,9 @@
   .lrow{display:grid;grid-template-columns:5.6em 1fr;gap:0 8px;padding:7px 8px;border-radius:8px;font-size:14px}
   .lrow small{grid-column:2;color:#6e665b;font-size:12px}
   .lrow.b0{background:#fde7a8}.lrow.b1{background:#fff3d1}.lrow.b3{background:#fbf1ea}.lrow.b4{background:#f8e5dc}
+  .mom{margin:0 0 12px;padding:10px 12px;border-radius:12px;background:#fff6e0;border:1px solid #f5d98a;font-size:14px;line-height:1.5;color:#2b2420}
+  .mom small{display:block;margin-top:2px;font-size:11px;color:#6e665b}
+  .sc-then{margin:-2px 0 10px;padding:8px 10px;border-radius:10px;background:#f3f0ea;font-size:13px;line-height:1.5}
   .sc-basis{font-size:12px;color:#6e665b;margin:-4px 0 8px}
   .sc-note{font-size:11px;color:#958d80;line-height:1.5;margin:8px 0 0}
   .summary{background:#1e2b4a;color:#fff;border-radius:14px;padding:14px 16px;font-size:15px;line-height:1.6;margin-bottom:14px}
@@ -63,6 +66,10 @@
   .now{font-size:15px;margin:0 0 14px;color:#1e2b4a}
   .recent a,.recent button{flex:0 0 auto;display:flex;flex-direction:column;justify-content:center;min-height:44px;max-width:200px;padding:4px 14px;border:1px solid #ded7ca;border-radius:999px;background:#fff;color:#1e2b4a;text-decoration:none;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .recent small{font-size:11px;font-weight:400;color:#958d80}
+  .recent .chip{flex:0 0 auto;display:flex}
+  .recent .chip .go{border-radius:999px 0 0 999px;border-right:0;padding-right:6px}
+  .recent .chip .x{border-radius:0 999px 999px 0;border-left:0;padding:0 12px;min-width:40px;color:#958d80;font-size:16px;align-items:center}
+  .recent .chip [aria-current=true]+.x{border-color:#1e2b4a;background:#eef1f7}
   .report{display:block;min-height:44px;text-align:center;background:#1e2b4a;color:#fff;text-decoration:none;border-radius:10px;padding:10px;font-size:14px;font-weight:600;margin-bottom:8px}
   @media(max-width:800px){.wrap{grid-template-columns:1fr;grid-template-rows:55vh auto;height:auto}aside{border-left:0;border-top:1px solid #ece6db;padding:16px}
     .pick{position:static;display:block;margin-top:8px}.pick select{min-height:44px;font-size:16px}header h1{font-size:19px}}
@@ -83,7 +90,7 @@
   </aside>
 </div>
 
-<script src="complexes.js?v=20261207a"></script><script src="score.js?v=20261207b"></script><script src="fmt.js?v=20261204i"></script><script src="deals.js?v=20261207b"></script><script src="combo.js?v=20261211c"></script><!-- 자료를 새로 만들면 v 값을 바꿔 브라우저 캐시를 피한다 -->
+<script src="complexes.js?v=20261207a"></script><script src="score.js?v=20261207b"></script><script src="fmt.js?v=20261204i"></script><script src="deals.js?v=20261211a"></script><script src="momentum.js?v=20261211a"></script><script src="combo.js?v=20261211c"></script><!-- 자료를 새로 만들면 v 값을 바꿔 브라우저 캐시를 피한다 -->
 <script src="kakao_config.js"></script>
 <script>
 const panel = document.getElementById('panel');
@@ -159,7 +166,9 @@ function ladderHtml(c, a, b, d) {
   const ranges = s.top ? bandFloors(s.top) : {};
   const who = `전용 ${a}㎡${d ? ` ${esc(d)}동` : ''}${b ? ` ${b}${b === '1층' ? '' : `(${ranges[b]})`}은` : '는'}`;  // 층 구간 이름은 모두 '층'으로 끝나 '은'
   const diff = b && b !== '중층' ? Math.round((ff - 1) * 100) : 0;
+  const m = momRatio(c);  // 지금 100점 가격을 1년 전 시세에 대 보면 몇 점인지 — 최근 상승분이 점수 기준에 얼마나 들어갔는지
   return `<p class="sc-line">${who} <b>${money(f)}</b>에 사면 100점이에요. 이보다 싸게 사면 점수가 올라가요.</p>
+    ${m ? `<p class="sc-then">1년 전 시세(${esc(m.who)} 1년 ${momPct(m.r)})로 대 보면 이 가격은 <b>${scoreOf(f / m.r, f)}점</b>이에요. 1년 전 100점 가격은 어림잡아 ${money(f / m.r)}이었어요.</p>` : ''}
     ${b ? `<p class="sc-basis">층: ${b === '중층' ? `같은 생활권에서 중층은 층 기준값이에요.` : diff ? `${esc(c.group)}에서 ${b}은 중층보다 보통 ${Math.abs(diff)}% ${diff < 0 ? '낮게' : '높게'} 거래돼 반영했어요.` : `${esc(c.group)}에서 ${b}은 중층과 거의 같게 거래돼요.`}</p>` : ''}
     ${d ? `<p class="sc-basis">동: ${esc(d)}동은 같은 평형·같은 층 기준으로 이 단지 평균보다 ${signedPct(dp).replace(/^[+−]/, '')} ${dp > 0 ? '높게' : '낮게'} 거래돼 반영했어요.</p>` : ''}
     <p class="sc-basis">${s.n[a] ? `기준: 이 평형 ${ym(M.recentFrom)}~${ym(M.recentTo)} 거래 ${s.n[a]}건의 중간 가격 + 반경 ${M.radiusKm}km 주변 단지` : `${ym(M.recentFrom)}~${ym(M.recentTo)} 이 평형 거래가 없어 반경 ${M.radiusKm}km 주변 단지와 연식·평형으로 계산했어요`}</p>
@@ -179,6 +188,7 @@ function scoreBox(c, topArea) {
   const dongs = Object.entries(s.dongs || {}).sort((x, y) => y[1] - x[1]);
   const chips = (kind, list, cur, label, text) => `<div class="chips" role="group" aria-label="${label}">${list.map(v => `<button type="button" data-${kind}="${esc(v)}" aria-pressed="${v === cur}" onclick="scorePick(this,'${kind}')">${text(v)}</button>`).join('')}</div>`;
   return `<div class="scorebox" data-a="${pick}" data-b="${pickB || ''}" data-d=""><div class="sc-h">이집어때 스코어 · 얼마에 사면 합리적일까?</div>
+    ${momLine(c)}
     ${areas.length > 1 ? chips('a', areas, pick, '평형 선택', a => `${a}㎡`) : ''}
     ${bands.length > 1 ? chips('b', bands, pickB, '층 선택', b => b === '1층' ? b : `${b}<small>${ranges[b]}</small>`) : ''}
     ${dongs.length ? `<div class="sc-sub">이 단지에서 가격 차이가 뚜렷한 동</div>
@@ -206,11 +216,19 @@ function openRecent(i) {
   const k = loadRecent()[i], c = k && COMPLEXES.find(c => sameC(k, c));
   if (c) focusComplex(c);
 }
+let recentCur = null;  // X로 지운 뒤 같은 '지금 보는 단지'로 다시 그리려고 기억
 function recentLinks(cur) {
+  recentCur = cur;
   const list = loadRecent();
   const chips = list.length ? `<div class="section">최근 검색 단지</div><nav class="recent" aria-label="최근 검색 단지">${list.map((k, i) =>
-    `<button type="button" onclick="openRecent(${i})" aria-current="${!!cur && sameC(k, cur)}"><small>${esc(k[0])}</small>${esc(k[2])}</button>`).join('')}</nav>` : '';
-  return chips + (cur ? `<p class="now">지금 보는 단지: <b>${esc(cur.name)}</b></p>` : '');
+    `<span class="chip"><button type="button" class="go" onclick="openRecent(${i})" aria-current="${!!cur && sameC(k, cur)}"><small>${esc(k[0])}</small>${esc(k[2])}</button><button type="button" class="x" aria-label="${esc(k[2])} 지우기" onclick="dropRecent(${i})">×</button></span>`).join('')}</nav>` : '';
+  return `<div id="recentBox">${chips}${cur ? `<p class="now">지금 보는 단지: <b>${esc(cur.name)}</b></p>` : ''}</div>`;
+}
+function dropRecent(i) {
+  const list = loadRecent();
+  list.splice(i, 1);
+  try { localStorage.setItem(RECENT_KEY, JSON.stringify(list)); } catch {}
+  document.getElementById('recentBox').outerHTML = recentLinks(recentCur);
 }
 
 function showComplex(c) {

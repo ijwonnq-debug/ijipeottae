@@ -20,6 +20,9 @@
   .tabs .go{padding:6px 4px 6px 14px;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
   .tabs .go small{display:block;font-size:11px;font-weight:400;opacity:.7}
   .tabs .x{padding:0 12px;font-size:16px;opacity:.6;min-width:40px}
+  .mom{margin:0 0 12px;padding:10px 12px;border-radius:12px;background:#fff6e0;border:1px solid #f5d98a;font-size:14px;line-height:1.5;color:#2b2420}
+  .mom small{display:block;margin-top:2px;font-size:11px;color:#6e665b}
+
   section{background:#fff;border-radius:16px;padding:20px;margin-bottom:16px;position:relative}
   section h2{margin:0 0 4px;font-size:18px}
   .tier{font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;margin-left:6px;vertical-align:middle}
@@ -76,7 +79,7 @@
 <script src="brand.js?v=20261207b"></script>
 <main id="main"></main>
 
-<script src="valuation.js?v=20261204c"></script><script src="rules.js?v=20261205a"></script><script src="chart.js?v=20261204k"></script><script src="fmt.js?v=20261204i"></script><script src="complexes.js?v=20261207a"></script><script src="score.js?v=20261207b"></script><script src="deals.js?v=20261207b"></script><script src="presale.js?v=20261204k"></script><script src="combo.js?v=20261211c"></script><script src="switch.js?v=20261211a"></script><!-- 자료를 새로 만들면 v 값을 바꿔 브라우저 캐시를 피한다 -->
+<script src="valuation.js?v=20261204c"></script><script src="rules.js?v=20261205a"></script><script src="chart.js?v=20261204k"></script><script src="fmt.js?v=20261204i"></script><script src="complexes.js?v=20261207a"></script><script src="score.js?v=20261207b"></script><script src="deals.js?v=20261211a"></script><script src="momentum.js?v=20261211a"></script><script src="presale.js?v=20261204k"></script><script src="combo.js?v=20261211c"></script><script src="switch.js?v=20261211a"></script><!-- 자료를 새로 만들면 v 값을 바꿔 브라우저 캐시를 피한다 -->
 <script>
 // 지금은 모든 기능 무료(배포 우선). 비율 추이 긴 기간: shortcut: 데이터 5년치뿐, 10년치 받으면 10으로
 const LONG_YEARS = 5;
@@ -115,7 +118,7 @@ function tabsHtml() {
   if (RECENT.length < 2) return '';
   return `<nav class="tabs" aria-label="최근 본 단지">${RECENT.map((c, i) => `<span class="tab" aria-current="${c === C}">
     <button class="go" onclick="openComplex(RECENT[${i}])"><small>${esc(c.group)}</small>${esc(c.name)}</button>
-    ${c === C ? '' : `<button class="x" aria-label="${esc(c.name)} 탭 닫기" onclick="closeTab(${i})">×</button>`}</span>`).join('')}</nav>`;
+    <button class="x" aria-label="${esc(c.name)} 탭 닫기" onclick="closeTab(${i})">×</button></span>`).join('')}</nav>`;
 }
 function closeTab(i) {
   RECENT.splice(i, 1);
@@ -194,6 +197,7 @@ function render() {
   document.getElementById('main').innerHTML = `
     ${tabsHtml()}
     <div class="summary">${summaryLine()}</div>
+    ${momLine(C)}
     ${ladderSection()}
     ${dealsSection()}
     ${section(1, '상승 시나리오 (조건부)', '예측이 아닙니다. "과거 패턴이 반복되면 이 정도"라는 계산이며, 각 숫자 아래에 근거를 적었습니다.',
