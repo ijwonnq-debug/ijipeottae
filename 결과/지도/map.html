@@ -12,6 +12,7 @@
   header{padding:16px 24px;background:#1e2b4a;color:#fff}
   header h1{margin:0;font-size:22px}
   header p{margin:4px 0 0;color:#c8d3ea;font-size:13px}
+  .asof{display:inline-block;margin-right:6px;padding:2px 8px;border-radius:999px;background:#f5b82e;color:#2b2420;font-weight:700}
   header{position:relative;z-index:30}  /* 검색 목록이 지도 위로 펼쳐지게 */
   .search{display:flex;gap:6px;margin:10px 0 2px;max-width:440px;color:#2b2420}
   #search{flex:1;min-width:0}
@@ -90,7 +91,7 @@
   </aside>
 </div>
 
-<script src="complexes.js?v=20261207a"></script><script src="score.js?v=20261207b"></script><script src="fmt.js?v=20261204i"></script><script src="deals.js?v=20261211b"></script><script src="momentum.js?v=20261211b"></script><script src="combo.js?v=20261211c"></script><!-- 자료를 새로 만들면 v 값을 바꿔 브라우저 캐시를 피한다 -->
+<script src="complexes.js?v=20261207a"></script><script src="score.js?v=20261207b"></script><script src="fmt.js?v=20261204i"></script><script src="deals.js?v=20261216a"></script><script src="momentum.js?v=20261211b"></script><script src="combo.js?v=20261211c"></script><script src="coords.js?v=20261204a"></script><!-- 자료를 새로 만들면 v 값을 바꿔 브라우저 캐시를 피한다 -->
 <script src="kakao_config.js"></script>
 <script>
 const panel = document.getElementById('panel');
@@ -104,8 +105,8 @@ groupSel.value = pickGroup(new URLSearchParams(location.search).get('group'), GR
 document.getElementById('title').textContent = '오산·화성·수원 아파트 단지 지도';
 function showMeta() {
   const g = groupSel.value, M = META.groups[g], n = COMPLEXES.filter(c => c.group === g).length;
-  document.getElementById('meta').textContent =
-    `${g} · 국토교통부 아파트 매매·전월세·분양권 실거래 ${M.period} · 단지 ${n}개(별 마커 = 분양권 단지) · 자료 생성 ${M.generatedAt} · 마커를 누르고 확인을 누르면 단지 정보가 나옵니다`;
+  document.getElementById('meta').innerHTML = `<span class="asof">📅 ${esc(md(M.recentTo))} 계약까지 반영</span>` + esc(
+    `${g} · 국토교통부 아파트 매매·전월세·분양권 실거래 ${M.period} · 단지 ${n}개(별 마커 = 분양권 단지) · 자료 생성 ${M.generatedAt} · 마커를 누르고 확인을 누르면 단지 정보가 나옵니다`);
   // 검색 목록: 지금 생활권을 맨 앞에, 나머지 생활권은 가나다순. 그 안은 단지 가나다순. (combo가 같은 배열을 보므로 제자리 정렬)
   SEARCH_ITEMS.sort((a, b) => (b.group === g) - (a.group === g) || a.group.localeCompare(b.group, 'ko') || a.label.localeCompare(b.label, 'ko'));
 }
@@ -166,12 +167,14 @@ function ladderHtml(c, a, b, d) {
   const ranges = s.top ? bandFloors(s.top) : {};
   const who = `전용 ${a}㎡${d ? ` ${esc(d)}동` : ''}${b ? ` ${b}${b === '1층' ? '' : `(${ranges[b]})`}은` : '는'}`;  // 층 구간 이름은 모두 '층'으로 끝나 '은'
   const diff = b && b !== '중층' ? Math.round((ff - 1) * 100) : 0;
+  const till = lastDayOf(c) ? md(lastDayOf(c)) : ym(M.recentTo);  // 실제 자료 마지막 날까지 ('12월'이 아니라 '12월 1일')
   const m = momRatio(c);  // 지금 100점 가격을 1년 전 시세에 대 보면 몇 점인지 — 최근 상승분이 점수 기준에 얼마나 들어갔는지
   return `<p class="sc-line">${who} <b>${money(f)}</b>에 사면 100점이에요. 이보다 싸게 사면 점수가 올라가요.</p>
     ${m ? `<p class="sc-then">1년 전 시세(${esc(m.who)} 1년 ${momPct(m.r)})로 대 보면 이 가격은 <b>${scoreOf(f / m.r, f)}점</b>이에요. 1년 전 100점 가격은 어림잡아 ${money(f / m.r)}이었어요.</p>` : ''}
     ${b ? `<p class="sc-basis">층: ${b === '중층' ? `같은 생활권에서 중층은 층 기준값이에요.` : diff ? `${esc(c.group)}에서 ${b}은 중층보다 보통 ${Math.abs(diff)}% ${diff < 0 ? '낮게' : '높게'} 거래돼 반영했어요.` : `${esc(c.group)}에서 ${b}은 중층과 거의 같게 거래돼요.`}</p>` : ''}
     ${d ? `<p class="sc-basis">동: ${esc(d)}동은 같은 평형·같은 층 기준으로 이 단지 평균보다 ${signedPct(dp).replace(/^[+−]/, '')} ${dp > 0 ? '높게' : '낮게'} 거래돼 반영했어요.</p>` : ''}
-    <p class="sc-basis">${s.n[a] ? `기준: 이 평형 ${ym(M.recentFrom)}~${ym(M.recentTo)} 거래 ${s.n[a]}건의 평균적인 가격 + 반경 ${M.radiusKm}km 주변 단지` : `${ym(M.recentFrom)}~${ym(M.recentTo)} 이 평형 거래가 없어 반경 ${M.radiusKm}km 주변 단지와 연식·평형으로 계산했어요`}</p>
+    <p class="sc-basis">${s.n[a] ? `기준: 이 평형 ${ym(M.recentFrom)}~${till} 거래 ${s.n[a]}건의 평균적인 가격 + 반경 ${M.radiusKm}km 주변 단지` : `${ym(M.recentFrom)}~${till} 이 평형 거래가 없어 반경 ${M.radiusKm}km 주변 단지와 연식·평형으로 계산했어요`}
+      · 이 방법으로 지난 거래를 맞혀 보면 보통 <b>±${M.check.errMedian}%</b> 차이가 나요${(s.n[a] || 0) < 3 ? ` · <b>근거 거래가 ${s.n[a] || 0}건뿐이라 참고용</b>으로 보세요` : ''}.</p>
     ${rows.map((r, i) => `<div class="lrow b${i}"><b>${r[0]}</b><span>${r[1]}</span><small>${r[2]}</small></div>`).join('')}`;
 }
 
@@ -271,7 +274,7 @@ function showComplex(c) {
     <dl>
       ${price}
     </dl>
-    <div class="section">최근 3개월 거래 (${esc(META_G.recentFrom)} ~ ${esc(META_G.recentTo)}) · ${c.recent.length}건</div>
+    <div class="section">최근 3개월 거래 (${esc(META_G.recentFrom)} ~ ${esc(META_G.recentTo)} 계약) · ${c.recent.length}건</div>
     ${recentTable(c)}
     ${c.presale ? `<div class="section">분양권 거래 (${esc(META_G.period)}) · ${c.presale.count}건 · 분양권 중위가 ${eok(c.presale.median)}</div>
     ${c.presale.recent.length ? recentTable({type: '분양권', recent: c.presale.recent}) : '<p class="muted">최근 3개월 분양권 거래가 없습니다.</p>'}` : ''}
@@ -301,9 +304,9 @@ function startMap() {
     const list = COMPLEXES.filter(c => c.group === g);
     const state = loaded[g] = { markers: [], bounds: new kakao.maps.LatLngBounds(), missing: [], done: 0 };
     panel.innerHTML = `<p>${esc(g)} 단지 위치를 찾는 중… <span id="prog">0</span>/${list.length}</p>`;
-    list.forEach(c => geocoder.addressSearch(c.address, (result, status) => {
-      if (status === kakao.maps.services.Status.OK) {
-        const pos = new kakao.maps.LatLng(result[0].y, result[0].x);
+    // 위치: 미리 저장한 좌표(coords.js)를 먼저 쓰고, 없는 단지만 카카오 주소 검색(매번 140여 번 부르면 느리고 하루 한도에 걸린다)
+    const place = (c, pos) => {
+      if (pos) {
         const marker = new kakao.maps.Marker({ map: groupSel.value === g ? map : null, position: pos, title: c.name, zIndex: c.type === '분양권' ? 10 : 1,
           ...(c.type === '분양권' ? { image: starImage } : {}) });
         kakao.maps.event.addListener(marker, 'click', () => { choose(c); map.panTo(pos); });
@@ -317,7 +320,13 @@ function startMap() {
       const prog = document.getElementById('prog');
       if (prog && groupSel.value === g) prog.textContent = state.done;
       if (state.done === list.length && groupSel.value === g) finish(g);
-    }));
+    };
+    list.forEach(c => {
+      const xy = window.COORDS?.[c.address];
+      if (xy) return place(c, new kakao.maps.LatLng(xy[0], xy[1]));
+      geocoder.addressSearch(c.address, (result, status) =>
+        place(c, status === kakao.maps.services.Status.OK ? new kakao.maps.LatLng(result[0].y, result[0].x) : null));
+    });
   }
 
   function finish(g) {

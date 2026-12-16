@@ -39,7 +39,14 @@ function dongNote(c) {
   const ds = window.SCORE?.[c.address]?.dongs || {}, hit = [...new Set(c.recent.map(r => r.dong).filter(d => d in ds))];
   return hit.length ? `<p class="odd-note">${hit.map(d => `${esc(d)}동(${ds[d] > 0 ? '+' : '−'}${Math.abs(ds[d])}%)`).join(' · ')}은 같은 평형·층이라도 단지 평균과 가격 차이가 뚜렷한 동이라 점수에 반영했어요. 동 번호는 등기 전 거래엔 아직 없어요.</p>` : '';
 }
+// 실거래는 계약 후 30일 안에 신고한다 → 자료 마지막 날에서 30일 안 계약은 아직 더 늘 수 있다(먼저 신고된 거래만 보임).
+const REPORT_DAYS = 30;
+const md = d => `${+d.slice(5, 7)}월 ${+d.slice(8, 10)}일`;  // '2026-12-01' → '12월 1일'
+const lastDayOf = c => window.META?.groups?.[c.group]?.recentTo;
+const reportingFrom = c => { const l = lastDayOf(c); return l && new Date(Date.parse(l) - REPORT_DAYS * 864e5).toISOString().slice(0, 10); };
+console.assert(md('2026-12-01') === '12월 1일', 'md');
 function recentTable(c) {
+  const rf = reportingFrom(c);
   const presale = c.type === '분양권';
   const head = '<tr><th>계약일</th><th>면적·동·층</th><th>거래가</th></tr>';
   let odd = 0;
@@ -47,10 +54,10 @@ function recentTable(c) {
     const o = oddOf(c, r);
     if (o != null) odd++;
     const mark = o == null ? '' : ` <span class="odd" role="img" aria-label="이상거래: 시세보다 ${Math.abs(o)}% ${o < 0 ? '낮음' : '높음'}" title="시세보다 ${Math.abs(o)}% ${o < 0 ? '낮은' : '높은'} 거래">!</span>`;
-    return `<tr><td>${esc(String(r.date).slice(2))}${presale && r.kind === '입주권' ? ' <span class="tag">입주권</span>' : ''}</td><td>${Math.floor(r.area)}㎡ ${r.dong ? `${esc(r.dong)}동 ` : ''}${esc(r.floor)}층</td><td>${moneyEok(r.price)}${mark}${r.direct ? ' <span class="tag">직거래</span>' : ''}${o == null ? scoreTag(c, r) : ''}</td></tr>`;  // 이상거래엔 점수를 안 붙임(158점 같은 숫자가 좋은 가격처럼 보이지 않게)
+    return `<tr><td>${esc(String(r.date).slice(2))}${rf && r.date > rf ? ' <span title="신고 기간 중 — 같은 기간 거래가 더 늘 수 있어요">⏳</span>' : ''}${presale && r.kind === '입주권' ? ' <span class="tag">입주권</span>' : ''}</td><td>${Math.floor(r.area)}㎡ ${r.dong ? `${esc(r.dong)}동 ` : ''}${esc(r.floor)}층</td><td>${moneyEok(r.price)}${mark}${r.direct ? ' <span class="tag">직거래</span>' : ''}${o == null ? scoreTag(c, r) : ''}</td></tr>`;  // 이상거래엔 점수를 안 붙임(158점 같은 숫자가 좋은 가격처럼 보이지 않게)
   }).join('');
   return c.recent.length
-    ? `<div class="deals"><table><thead>${head}</thead><tbody>${body}</tbody></table></div>${dongNote(c)}${odd ? `<p class="odd-note"><span class="odd" aria-hidden="true">!</span> 같은 평형 시세(100점 가격)보다 ${ODD * 100}% 넘게 싸거나 비싼 거래예요. 가족 간 거래·급매·특수한 층 등일 수 있어, 시세를 볼 때는 따로 떼어 보세요.</p>` : ''}`
+    ? `<div class="deals"><table><thead>${head}</thead><tbody>${body}</tbody></table></div>${rf ? `<p class="odd-note">⏳ 자료는 ${md(lastDayOf(c))} 계약까지예요. 실거래는 계약 뒤 30일 안에 신고해서 <b>${md(rf)} 이후 거래는 아직 더 늘 수 있어요.</b></p>` : ''}${dongNote(c)}${odd ? `<p class="odd-note"><span class="odd" aria-hidden="true">!</span> 같은 평형 시세(100점 가격)보다 ${ODD * 100}% 넘게 싸거나 비싼 거래예요. 가족 간 거래·급매·특수한 층 등일 수 있어, 시세를 볼 때는 따로 떼어 보세요.</p>` : ''}`
     : '<p class="muted">최근 3개월 동안 거래가 없습니다.</p>';
 }
 
@@ -75,5 +82,5 @@ function momLine(c) {
   if (!g) return '';
   const own = M.complexes[c.address];
   return `<p class="mom">📈 ${esc(c.group)} 최근 1년 <b>${momPct(g.chg)}</b> · ${M.meta.groupsN}개 생활권 중 ${g.rank}위 (3개 시 평균 ${momPct(M.meta.mean)})${own ? ` · 이 단지 <b>${momPct(own)}</b>` : ''}
-    <small>${momQ(M.meta.ago)} → ${momQ(M.meta.now)} 같은 단지 평당가가 1년 동안 변한 비율의 평균 · 지난 사실이고 앞으로를 뜻하지 않아요</small></p>`;
+    <small>${momQ(M.meta.ago)} → ${momQ(M.meta.now)}${lastDayOf(c) ? `(${md(lastDayOf(c))} 계약까지)` : ''} 같은 단지 평당가가 1년 동안 변한 비율의 평균 · 지난 사실이고 앞으로를 뜻하지 않아요</small></p>`;
 }
