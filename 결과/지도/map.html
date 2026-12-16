@@ -52,6 +52,12 @@
   .chips button small{display:block;font-size:11px;font-weight:400;opacity:.75;margin-top:-2px}
   .sc-sub{font-size:12px;font-weight:700;color:#6e665b;margin:4px 0 6px}
   .sc-line{margin:4px 0 8px;font-size:15px;line-height:1.5}
+  .pq{display:block;margin:10px 0 4px}
+  .pq span{display:block;font-size:13px;font-weight:700;color:#1e2b4a;margin-bottom:4px}
+  .pq input{width:100%;min-height:48px;font-size:18px;padding:8px 12px;border:2px solid #f5b82e;border-radius:10px;font-family:inherit}
+  .pq-out{margin:4px 0 10px;font-size:15px;line-height:1.6}
+  .pq-out:empty{display:none}
+  .pq-sc{font-size:20px;color:#2e5aac}
   .lrow{display:grid;grid-template-columns:5.6em 1fr;gap:0 8px;padding:7px 8px;border-radius:8px;font-size:14px}
   .lrow small{grid-column:2;color:#6e665b;font-size:12px}
   .lrow.b0{background:#fde7a8}.lrow.b1{background:#fff3d1}.lrow.b3{background:#fbf1ea}.lrow.b4{background:#f8e5dc}
@@ -91,7 +97,7 @@
   </aside>
 </div>
 
-<script src="complexes.js?v=20261207a"></script><script src="score.js?v=20261207b"></script><script src="fmt.js?v=20261204i"></script><script src="deals.js?v=20261216a"></script><script src="momentum.js?v=20261211b"></script><script src="combo.js?v=20261211c"></script><script src="coords.js?v=20261204a"></script><!-- 자료를 새로 만들면 v 값을 바꿔 브라우저 캐시를 피한다 -->
+<script src="complexes.js?v=20261207a"></script><script src="score.js?v=20261207b"></script><script src="fmt.js?v=20261204i"></script><script src="deals.js?v=20261216a"></script><script src="momentum.js?v=20261211b"></script><script src="combo.js?v=20261216a"></script><script src="coords.js?v=20261204a"></script><!-- 자료를 새로 만들면 v 값을 바꿔 브라우저 캐시를 피한다 -->
 <script src="kakao_config.js"></script>
 <script>
 const panel = document.getElementById('panel');
@@ -120,7 +126,9 @@ const SEARCH_ITEMS = COMPLEXES.map(c => ({ ref: c, label: c.name, group: c.group
 let chosen = null;
 const choose = c => { chosen = c; search.set(SEARCH_ITEMS.find(it => it.ref === c)); };
 const search = combo(document.getElementById('search'), { items: SEARCH_ITEMS, value: null,
-  placeholder: '🔍 단지 이름 검색 (예: 헤리티지, ㄷㅌ)', onPick: it => focusComplex(it.ref, false) });
+  placeholder: '🔍 단지 이름 검색 (예: 헤리티지, ㄷㅌ)', onPick: it => focusComplex(it.ref, false),
+  // 못 찾으면 지원 지역을 알려 주고 요청을 받는다(다음에 넓힐 지역을 고르는 근거)
+  empty: q => `"${esc(q)}"은(는) 아직 없어요. 지금은 수원·오산·화성 아파트만 있어요.<br><a href="mailto:ijwonnq@gmail.com?subject=${encodeURIComponent('이집어때 지역/단지 요청')}&body=${encodeURIComponent(`찾은 이름: ${q}\n원하는 지역: `)}">📮 이 지역·단지 추가 요청하기</a>` });
 showMeta();
 document.getElementById('ok').addEventListener('click', () => {
   if (!chosen) { document.querySelector('#search input').focus(); return; }
@@ -159,9 +167,34 @@ const signedPct = v => `${v > 0 ? '+' : '−'}${Math.abs(v).toFixed(1).replace(/
 console.assert(signedPct(9.2) === '+9.2%' && signedPct(-7) === '−7%', 'signedPct');
 
 // 평형 a·층 구간 b·동 d로 100점 가격과 점수 구간을 그린다. 층은 생활권 공통 계수, 동은 단지 평균과 2% 넘게 다른 동만(score.js dongs).
+// 평형 a·층 구간 b·동 d의 100점 가격(만원)
+function fairAt(c, a, b, d) {
+  const s = SCORE[c.address];
+  return s.areas[a] * (b ? floorFactorBand(c, b) : 1) * (1 + (d ? s.dongs[d] : 0) / 100);
+}
+// 사용자가 친 가격 → 만원. '6억 3천'·'6억3000'·'6.3억'·'6.3'(100 미만은 억)·'63000'·'9800만'·'9천'
+function parsePrice(t) {
+  t = String(t).replace(/[\s,원]/g, '').replace(/만$/, '');
+  const part = x => { if (!x) return 0; const k = x.match(/^(\d+(?:\.\d+)?)(천|백)?만?$/); return k ? +k[1] * (k[2] === '천' ? 1000 : k[2] === '백' ? 100 : 1) : NaN; };
+  const m = t.match(/^(\d+(?:\.\d+)?)억(.*)$/);
+  if (m) return Math.round(+m[1] * 1e4 + part(m[2]));
+  const r = part(t);
+  return /천|백/.test(t) || isNaN(r) ? r : r < 100 ? Math.round(r * 1e4) : r;
+}
+console.assert([['6억 3천', 63000], ['6억3000', 63000], ['6.3억', 63000], ['6.3', 63000], ['63000', 63000], ['9800만', 9800], ['9천', 9000], ['6억', 60000], ['6억 3천만 원', 63000], ['12억 5,000', 125000]]
+  .every(([t, v]) => parsePrice(t) === v) && isNaN(parsePrice('abc')), 'parsePrice');
+// 가격 입력칸 → 지금 고른 평형·층·동 기준 점수와 1년 전 시세 기준 점수
+function priceScore(box) {
+  const out = box.querySelector('.pq-out'), p = parsePrice(box.querySelector('.pq input').value);
+  if (!box.querySelector('.pq input').value.trim()) { out.innerHTML = ''; return; }
+  if (!(p > 1000)) { out.innerHTML = '<span class="muted">예: 6억 3천, 6.3억, 63000</span>'; return; }
+  const f = fairAt(SCORE_C, Number(box.dataset.a), box.dataset.b, box.dataset.d), sc = scoreOf(f, p), m = momRatio(SCORE_C);
+  const band = SCORE_META.bands.find(([t]) => sc >= t) || SCORE_META.bands[SCORE_META.bands.length - 1];
+  out.innerHTML = `<b>${money(p)}</b>이면 <b class="pq-sc">${sc}점</b> · ${esc(band[1])}${m ? `<br><span class="muted">1년 전 시세로 대 보면 ${scoreOf(f / m.r, p)}점</span>` : ''}`;
+}
 function ladderHtml(c, a, b, d) {
   const s = SCORE[c.address], M = SCORE_META;
-  const ff = b ? floorFactorBand(c, b) : 1, dp = d ? s.dongs[d] : 0, f = s.areas[a] * ff * (1 + dp / 100), at = sc => money(f * 100 / sc);
+  const ff = b ? floorFactorBand(c, b) : 1, dp = d ? s.dongs[d] : 0, f = fairAt(c, a, b, d), at = sc => money(f * 100 / sc);
   const rows = [[`110점 이상`, `${at(110)} 이하`, M.bands[0][1]], [`100~109점`, `${at(110)} ~ ${at(100)}`, M.bands[1][1]],
     [`90~99점`, `${at(100)} ~ ${at(90)}`, M.bands[2][1]], [`80~89점`, `${at(90)} ~ ${at(80)}`, M.bands[3][1]], [`80점 미만`, `${at(80)} 초과`, M.bands[4][1]]];
   const ranges = s.top ? bandFloors(s.top) : {};
@@ -196,6 +229,8 @@ function scoreBox(c, topArea) {
     ${bands.length > 1 ? chips('b', bands, pickB, '층 선택', b => b === '1층' ? b : `${b}<small>${ranges[b]}</small>`) : ''}
     ${dongs.length ? `<div class="sc-sub">이 단지에서 가격 차이가 뚜렷한 동</div>
       ${chips('d', ['', ...dongs.map(x => x[0])], '', '동 선택', d => d ? `${esc(d)}동<small>${signedPct(s.dongs[d])}</small>` : '그 외 동<small>단지 평균</small>')}` : ''}
+    <label class="pq"><span>부동산에서 들은 가격 넣어 보기</span><input type="text" inputmode="decimal" placeholder="예: 6억 3천" autocomplete="off" oninput="priceScore(this.closest('.scorebox'))"></label>
+    <p class="pq-out" aria-live="polite"></p>
     <div class="ladder">${ladderHtml(c, pick, pickB, '')}</div>
     <p class="sc-note">같은 평형의 최근 3개월 거래 가격을 중심으로, 반경 ${M.radiusKm}km 주변 단지와 연식·평형, 층(생활권 공통 층별 차이)을 함께 보고 계산한 참고 점수입니다. 지난 3개월 거래로 시험해 보니 실제 가격과 보통 ${k.errMedian}% 차이가 났고, 10건 중 ${Math.round(k.within10 / 10)}건은 10% 안이었습니다. 앞으로의 가격을 뜻하지 않으며, 향·뷰·수리 상태는 아직 반영하지 않았습니다.${s.top ? ` 층 구간은 이 단지에서 거래된 가장 높은 층(${s.top}층)을 최고층으로 보고 나눴습니다.` : ''}${dongs.length ? ' 동은 2023년부터 거래에서 같은 평형·층끼리 비교해 단지 평균과 2% 넘게 다른 동만 보여 줘요. 동 차이의 이유(뷰·위치 등)는 따로 확인하지 않았어요.' : ''}</p></div>`;
 }
@@ -204,6 +239,7 @@ function scorePick(btn, kind) {
   box.dataset[kind] = btn.dataset[kind];
   box.querySelectorAll(`.chips button[data-${kind}]`).forEach(b => b.setAttribute('aria-pressed', b === btn));
   box.querySelector('.ladder').innerHTML = ladderHtml(SCORE_C, Number(box.dataset.a), box.dataset.b, box.dataset.d);
+  priceScore(box);  // 평형·층·동을 바꾸면 입력한 가격의 점수도 다시
 }
 
 

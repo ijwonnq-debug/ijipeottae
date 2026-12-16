@@ -1,5 +1,5 @@
 // 검색되는 드롭다운(콤보박스). <select> 대신 쓴다. 한글 검색용: 띄어쓰기 무시, 초성 검색(ㄷㅌ → 동탄), 한글 조합 중 Enter 무시.
-// 사용: combo(부모요소, { items: [{ label, sub, group, tag }], value: items 중 하나, onPick: item => {}, placeholder })
+// 사용: combo(부모요소, { items: [{ label, sub, group, tag }], value: items 중 하나, onPick: item => {}, placeholder, empty: 검색어 => 결과 없을 때 HTML(선택) })
 // 클릭하면 전체 목록 → 입력하면 바로 거름 → 클릭 또는 ↑↓ + Enter로 고름 → Esc·바깥 클릭이면 원래 값으로 돌아감.
 
 const CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
@@ -39,7 +39,7 @@ function combo(host, opt) {
       const head = it.group !== last ? `<li class="combo-group" role="presentation">${esc(last = it.group)}</li>` : '';
       return `${head}<li role="option" id="${id}-o${i}" data-i="${i}" aria-selected="${i === active}" class="${it === value ? 'cur' : ''}">
         <span class="combo-name">${esc(it.label)}${it.tag ? ` <span class="combo-tag">${esc(it.tag)}</span>` : ''}</span><span class="combo-sub">${esc(it.sub)}</span></li>`;
-    }).join('') : '<li class="combo-empty" role="presentation">검색 결과가 없습니다</li>';
+    }).join('') : `<li class="combo-empty" role="presentation">${opt.empty ? opt.empty(input.value) : '검색 결과가 없습니다'}</li>`;
     input.setAttribute('aria-activedescendant', active >= 0 ? `${id}-o${active}` : '');
     list.querySelector('[aria-selected=true]')?.scrollIntoView({ block: 'nearest' });
   }
@@ -92,5 +92,6 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   .combo-name{font-size:14px;font-weight:600}.combo-sub{font-size:12px;color:#6e665b;font-weight:400}
   .combo-tag{font-size:11px;font-weight:700;padding:1px 6px;border-radius:999px;background:#fde7dc;color:#b4481c;margin-left:4px}
   .combo-group{font-size:11px;font-weight:700;color:#2e5aac;padding:8px 12px 2px;background:#fbfaf7}
-  .combo-empty{padding:14px 12px;color:#958d80;font-size:14px}
+  .combo-empty{padding:14px 12px;color:#958d80;font-size:14px;line-height:1.6}
+  .combo-empty a{display:inline-flex;align-items:center;min-height:44px;color:#2e5aac;font-weight:700}
 </style>`);
