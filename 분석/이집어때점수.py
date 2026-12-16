@@ -277,8 +277,8 @@ def main() -> None:
             out[addr]["dongs"] = dongs[addr]  # 단지 평균 대비 %, 사용자가 그 동을 고를 때만 곱한다
     meta = {"floor": {g: {b: round(f, 3) for b, f in v.items()} for g, v in factors.items()},  # 생활권별 층 구간 계수(중층=1)
             "month": last, "recentFrom": months[-RECENT_MONTHS], "recentTo": months[-1], "radiusKm": RADIUS_KM, "deals": len(deals), "complexes": len(out), "check": check,
-            "bands": [[110, "최근 1년 중 손에 꼽히는 가격이에요"], [100, "좋은 가격이에요"], [90, "주변 시세 수준이에요"],
-                      [80, "비싼 편이에요. 꼭 이 집이어야 한다면"], [0, "주변보다 꽤 비싼 가격이에요"]]}
+            "bands": [[110, "100점 가격보다 9% 넘게 낮아요"], [100, "100점 가격과 같거나 9% 안쪽으로 낮아요"], [90, "100점 가격보다 1~11% 높아요"],
+                      [80, "100점 가격보다 11~25% 높아요"], [0, "100점 가격보다 25% 넘게 높아요"]]}  # 판단 말 대신 사실(2026-12-16, 감정평가법·원칙)
     (ROOT / "결과/지도/score.js").write_text(
         "window.SCORE = " + json.dumps(out, ensure_ascii=False) + ";\nwindow.SCORE_META = " + json.dumps(meta, ensure_ascii=False) + ";\n",
         encoding="utf-8")

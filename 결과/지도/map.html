@@ -97,7 +97,7 @@
   </aside>
 </div>
 
-<script src="complexes.js?v=20261207a"></script><script src="score.js?v=20261207b"></script><script src="fmt.js?v=20261204i"></script><script src="deals.js?v=20261216a"></script><script src="momentum.js?v=20261211b"></script><script src="combo.js?v=20261216a"></script><script src="coords.js?v=20261204a"></script><!-- 자료를 새로 만들면 v 값을 바꿔 브라우저 캐시를 피한다 -->
+<script src="complexes.js?v=20261207a"></script><script src="score.js?v=20261216a"></script><script src="fmt.js?v=20261204i"></script><script src="deals.js?v=20261216a"></script><script src="momentum.js?v=20261211b"></script><script src="combo.js?v=20261216a"></script><script src="coords.js?v=20261204a"></script><!-- 자료를 새로 만들면 v 값을 바꿔 브라우저 캐시를 피한다 -->
 <script src="kakao_config.js"></script>
 <script>
 const panel = document.getElementById('panel');
@@ -202,7 +202,7 @@ function ladderHtml(c, a, b, d) {
   const diff = b && b !== '중층' ? Math.round((ff - 1) * 100) : 0;
   const till = lastDayOf(c) ? md(lastDayOf(c)) : ym(M.recentTo);  // 실제 자료 마지막 날까지 ('12월'이 아니라 '12월 1일')
   const m = momRatio(c);  // 지금 100점 가격을 1년 전 시세에 대 보면 몇 점인지 — 최근 상승분이 점수 기준에 얼마나 들어갔는지
-  return `<p class="sc-line">${who} <b>${money(f)}</b>에 사면 100점이에요. 이보다 싸게 사면 점수가 올라가요.</p>
+  return `<p class="sc-line">${who} <b>${money(f)}</b>이면 100점이에요. 이보다 낮은 가격이면 점수가 올라가요.</p>
     ${m ? `<p class="sc-then">1년 전 시세(${esc(m.who)} 1년 ${momPct(m.r)})로 대 보면 이 가격은 <b>${scoreOf(f / m.r, f)}점</b>이에요. 1년 전 100점 가격은 어림잡아 ${money(f / m.r)}이었어요.</p>` : ''}
     ${b ? `<p class="sc-basis">층: ${b === '중층' ? `같은 생활권에서 중층은 층 기준값이에요.` : diff ? `${esc(c.group)}에서 ${b}은 중층보다 보통 ${Math.abs(diff)}% ${diff < 0 ? '낮게' : '높게'} 거래돼 반영했어요.` : `${esc(c.group)}에서 ${b}은 중층과 거의 같게 거래돼요.`}</p>` : ''}
     ${d ? `<p class="sc-basis">동: ${esc(d)}동은 같은 평형·같은 층 기준으로 이 단지 평균보다 ${signedPct(dp).replace(/^[+−]/, '')} ${dp > 0 ? '높게' : '낮게'} 거래돼 반영했어요.</p>` : ''}
@@ -223,7 +223,7 @@ function scoreBox(c, topArea) {
   const pickB = bands.includes(prefBand()) ? prefBand() : bands.includes('중층') ? '중층' : bands[0];
   const dongs = Object.entries(s.dongs || {}).sort((x, y) => y[1] - x[1]);
   const chips = (kind, list, cur, label, text) => `<div class="chips" role="group" aria-label="${label}">${list.map(v => `<button type="button" data-${kind}="${esc(v)}" aria-pressed="${v === cur}" onclick="scorePick(this,'${kind}')">${text(v)}</button>`).join('')}</div>`;
-  return `<div class="scorebox" data-a="${pick}" data-b="${pickB || ''}" data-d=""><div class="sc-h">이집어때 스코어 · 얼마에 사면 합리적일까?</div>
+  return `<div class="scorebox" data-a="${pick}" data-b="${pickB || ''}" data-d=""><div class="sc-h">이집어때 스코어 · 이 가격이면 몇 점일까?</div>
     ${momLine(c)}
     ${areas.length > 1 ? chips('a', areas, pick, '평형 선택', a => `${a}㎡`) : ''}
     ${bands.length > 1 ? chips('b', bands, pickB, '층 선택', b => b === '1층' ? b : `${b}<small>${ranges[b]}</small>`) : ''}
