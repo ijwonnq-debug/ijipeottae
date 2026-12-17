@@ -1,0 +1,9 @@
+{
+ "region": "서울특별시 강남구",
+ "region_file": "../config/region_codes.json",
+ "start_month": "202201",
+ "end_month": "202612",
+ "services": [
+  "rtms_apt_trade"
+ ]
+}

@@ -81,6 +81,6 @@ function momLine(c) {
   const M = window.MOMENTUM, g = M?.groups[c.group];
   if (!g) return '';
   const own = M.complexes[c.address];
-  return `<p class="mom">📈 ${esc(c.group)} 최근 1년 <b>${momPct(g.chg)}</b> · ${M.meta.groupsN}개 생활권 중 ${g.rank}위 (3개 시 평균 ${momPct(M.meta.mean)})${own ? ` · 이 단지 <b>${momPct(own)}</b>` : ''}
+  return `<p class="mom">📈 ${esc(c.group)} 최근 1년 <b>${momPct(g.chg)}</b> · ${M.meta.groupsN}개 생활권 중 ${g.rank}위 (전체 평균 ${momPct(M.meta.mean)})${own ? ` · 이 단지 <b>${momPct(own)}</b>` : ''}
     <small>${momQ(M.meta.ago)} → ${momQ(M.meta.now)}${lastDayOf(c) ? `(${md(lastDayOf(c))} 계약까지)` : ''} 같은 단지 평당가가 1년 동안 변한 비율의 평균 · 지난 사실이고 앞으로를 뜻하지 않아요</small></p>`;
 }

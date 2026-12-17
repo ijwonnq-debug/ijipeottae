@@ -97,7 +97,7 @@
   </aside>
 </div>
 
-<script src="complexes.js?v=20261207a"></script><script src="score.js?v=20261216a"></script><script src="fmt.js?v=20261204i"></script><script src="deals.js?v=20261216a"></script><script src="momentum.js?v=20261211b"></script><script src="combo.js?v=20261216a"></script><script src="coords.js?v=20261204a"></script><!-- 자료를 새로 만들면 v 값을 바꿔 브라우저 캐시를 피한다 -->
+<script src="complexes.js?v=20261217u"></script><script src="score.js?v=20261217u"></script><script src="fmt.js?v=20261204i"></script><script src="deals.js?v=20261217a"></script><script src="momentum.js?v=20261217u"></script><script src="combo.js?v=20261216a"></script><script src="coords.js?v=20261217u"></script><!-- 자료를 새로 만들면 v 값을 바꿔 브라우저 캐시를 피한다 -->
 <script src="kakao_config.js"></script>
 <script>
 const panel = document.getElementById('panel');
@@ -106,9 +106,11 @@ const eok = v => v ? moneyEok(v) : '<span class="muted">자료 없음</span>';  
 
 const GROUPS = Object.keys(META.groups);
 const groupSel = document.getElementById('group');
-groupSel.innerHTML = GROUPS.map(g => `<option>${esc(g)}</option>`).join('');
+// 생활권이 많아져(서울 25개 구) 시·도별로 묶어 보여준다
+groupSel.innerHTML = [...new Set(GROUPS.map(g => g.split(' ')[0]))].map(city =>
+  `<optgroup label="${esc(city)}">${GROUPS.filter(g => g.split(' ')[0] === city).map(g => `<option>${esc(g)}</option>`).join('')}</optgroup>`).join('');
 groupSel.value = pickGroup(new URLSearchParams(location.search).get('group'), GROUPS, GROUPS[0]);
-document.getElementById('title').textContent = '오산·화성·수원 아파트 단지 지도';
+document.getElementById('title').textContent = '서울·수원·화성·오산 아파트 단지 지도';
 function showMeta() {
   const g = groupSel.value, M = META.groups[g], n = COMPLEXES.filter(c => c.group === g).length;
   document.getElementById('meta').innerHTML = `<span class="asof">📅 ${esc(md(M.recentTo))} 계약까지 반영</span>` + esc(
@@ -117,7 +119,7 @@ function showMeta() {
   SEARCH_ITEMS.sort((a, b) => (b.group === g) - (a.group === g) || a.group.localeCompare(b.group, 'ko') || a.label.localeCompare(b.label, 'ko'));
 }
 
-// 단지 이름 검색: 오산·화성·수원 전체에서 찾는다. 고르면 그 생활권으로 바꾸고 지도에서 단지로 이동해 정보를 띄운다.
+// 단지 이름 검색: 서비스 지역 전체에서 찾는다. 고르면 그 생활권으로 바꾸고 지도에서 단지로 이동해 정보를 띄운다.
 let focusComplex = (c, show = true) => { choose(c); if (show) showComplex(c); };  // 지도가 아직 없을 때(키 없음 등)는 정보만 보여준다. startMap이 바꿔 끼운다.
 const SEARCH_ITEMS = COMPLEXES.map(c => ({ ref: c, label: c.name, group: c.group, tag: c.type === '분양권' ? '분양권' : '',
   sub: `${c.address.split(' ').slice(-2).join(' ')}${c.median84 ? ` · 84㎡대 ${moneyEok(c.median84)}` : ''}` }))
@@ -128,7 +130,7 @@ const choose = c => { chosen = c; search.set(SEARCH_ITEMS.find(it => it.ref === 
 const search = combo(document.getElementById('search'), { items: SEARCH_ITEMS, value: null,
   placeholder: '🔍 단지 이름 검색 (예: 헤리티지, ㄷㅌ)', onPick: it => focusComplex(it.ref, false),
   // 못 찾으면 지원 지역을 알려 주고 요청을 받는다(다음에 넓힐 지역을 고르는 근거)
-  empty: q => `"${esc(q)}"은(는) 아직 없어요. 지금은 수원·오산·화성 아파트만 있어요.<br><a href="mailto:ijwonnq@gmail.com?subject=${encodeURIComponent('이집어때 지역/단지 요청')}&body=${encodeURIComponent(`찾은 이름: ${q}\n원하는 지역: `)}">📮 이 지역·단지 추가 요청하기</a>` });
+  empty: q => `"${esc(q)}"은(는) 아직 없어요. 지금은 서울·수원·화성·오산 아파트만 있어요.<br><a href="mailto:ijwonnq@gmail.com?subject=${encodeURIComponent('이집어때 지역/단지 요청')}&body=${encodeURIComponent(`찾은 이름: ${q}\n원하는 지역: `)}">📮 이 지역·단지 추가 요청하기</a>` });
 showMeta();
 document.getElementById('ok').addEventListener('click', () => {
   if (!chosen) { document.querySelector('#search input').focus(); return; }

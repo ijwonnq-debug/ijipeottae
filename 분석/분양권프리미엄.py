@@ -72,8 +72,8 @@ SKIP_NOTICE = re.compile(r"사전청약|임대|취소|잔여|공가|자격상실
 
 def notice_group(address: str, dongs: dict[str, str], groups: list[str]) -> str | None:
     """공고 주소 → 생활권. '수원시 영통구'처럼 구가 있으면 그대로, 아니면 동·읍·면 이름(실거래에 나온 것), 그래도 없으면 '동탄' 같은 구 이름 앞부분."""
-    toks = address.replace("경기도", "").split()
-    city = next((t for t in toks if t.endswith("시")), None)
+    toks = address.replace("경기도", "").replace("서울특별시", "서울").split()
+    city = next((t for t in toks if t.endswith("시") or t == "서울"), None)
     if not city:
         return None
     nxt = toks[toks.index(city) + 1] if toks.index(city) + 1 < len(toks) else ""
@@ -206,6 +206,7 @@ def main() -> None:
     assert notice_group("경기도 화성시 산척동 749번지", _d, _g) == "화성시 동탄구"
     assert notice_group("경기도 화성시 동탄2신도시 택지개발지구 A62블록", _d, _g) == "화성시 동탄구"
     assert notice_group("경기도 오산시 양산동 223번지 일원", _d, _g) == "오산시" and notice_group("경기도 평택시 고덕동", _d, _g) is None
+    assert notice_group("서울특별시 강남구 개포동 12", {}, ["서울 강남구", "오산시"]) == "서울 강남구"
     assert SKIP_NOTICE.search("야목역 서희(조합원 취소분)") and not SKIP_NOTICE.search("오산헤리티지자이 1단지")
 
     meta = {"groups": groups, "upcomingMonths": UPCOMING_MONTHS, "upcomingNoGroup": no_group, "hasSalePrice": bool(notices), "matched": sum(1 for c in complexes if c["notice"]),

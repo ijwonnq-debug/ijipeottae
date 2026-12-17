@@ -2,7 +2,7 @@
 
 사용: python 분석/좌표받기.py   (127.0.0.1:8765, 지도 화면 localhost:8000에서만 받음)
 - 카카오 키는 브라우저 지도 키(JS 키)만 있어서, 좌표 찾기는 브라우저에서 하고 저장만 여기서 한다.
-- 받는 값: {"주소": [위도, 경도], ...}. 오산·화성·수원 범위를 벗어난 좌표는 버린다.
+- 받는 값: {"주소": [위도, 경도], ...}. 서비스 지역 범위를 벗어난 좌표는 버린다.
 """
 import json
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -13,10 +13,11 @@ ORIGIN = "http://localhost:8000"
 
 
 def valid(addr, pos) -> bool:
-    return (isinstance(addr, str) and addr.startswith("경기도 ") and isinstance(pos, list) and len(pos) == 2
-            and 36.9 < pos[0] < 37.5 and 126.6 < pos[1] < 127.3)  # 오산·화성·수원을 넉넉히 감싸는 범위
+    return (isinstance(addr, str) and addr.startswith(("경기도 ", "서울특별시 ")) and isinstance(pos, list) and len(pos) == 2
+            and 36.9 < pos[0] < 37.8 and 126.6 < pos[1] < 127.3)  # 오산·화성·수원·서울을 넉넉히 감싸는 범위
 
 
+assert valid("서울특별시 강남구 개포동 12", [37.48, 127.05])
 assert valid("경기도 오산시 원동 830", [37.15, 127.07]) and not valid("경기도 오산시 원동 830", [35.1, 129.0])
 
 

@@ -2,7 +2,7 @@
 regional_briefing.py의 요청·오류 마스킹 함수를 재사용한다(기존 도구 파일은 수정하지 않음).
 
 사용: python 분석/분양가조회.py <시작 YYYYMMDD> <종료 YYYYMMDD> <주소 키워드...>
-예:   python 분석/분양가조회.py 20190101 20261231 오산시 화성시 수원시
+예:   python 분석/분양가조회.py 20190101 20261231 오산시 화성시 수원시 서울특별시
 필요: 공공데이터포털 '한국부동산원_청약홈 분양정보 조회 서비스'(15098547) 활용신청 승인.
 """
 import json
@@ -15,7 +15,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
 import regional_briefing as rb  # noqa: E402
 
 BASE = "https://api.odcloud.kr/api/ApplyhomeInfoDetailSvc/v1/"
-GYEONGGI = "410"  # 청약홈 공급지역 코드: 경기
+AREAS = ("100", "410")  # 청약홈 공급지역 코드: 서울, 경기
 
 
 def get_all(operation: str, key: str, cond: dict) -> list[dict]:
@@ -33,8 +33,8 @@ def main() -> None:
     start, end, keywords = sys.argv[1], sys.argv[2], sys.argv[3:]
     key = rb.environment_key(dict(os.environ))
     try:
-        notices = get_all("getAPTLttotPblancDetail", key, {"cond[SUBSCRPT_AREA_CODE::EQ]": GYEONGGI,
-                                                          "cond[RCRIT_PBLANC_DE::GTE]": start, "cond[RCRIT_PBLANC_DE::LTE]": end})
+        notices = [n for a in AREAS for n in get_all("getAPTLttotPblancDetail", key, {"cond[SUBSCRPT_AREA_CODE::EQ]": a,
+                                                          "cond[RCRIT_PBLANC_DE::GTE]": start, "cond[RCRIT_PBLANC_DE::LTE]": end})]
         picked = [n for n in notices if any(k in (n.get("HSSPLY_ADRES") or "") for k in keywords)]
         out = []
         for n in picked:
